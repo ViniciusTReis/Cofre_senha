@@ -1,0 +1,138 @@
+/**
+ * variables.css — Design tokens do Cofre Senha
+ *
+ * Define todas as variáveis CSS para temas claro e escuro.
+ * Mantém consistência visual em toda a aplicação.
+ */
+
+/* ─── Tema Claro (padrão) ─────────────────────────────────────────────────── */
+:root {
+  /* Cor primária (roxo/violeta — alterável pelo usuário nas configurações) */
+  --primary:         #6C63FF;
+  --primary-hover:   #5A52E0;
+  --primary-light:   #EEF2FF;
+  --primary-dim:     rgba(108, 99, 255, 0.12);
+
+  /* Backgrounds */
+  --bg:              #F4F5F9;
+  --bg-surface:      #FFFFFF;
+  --bg-surface-2:    #F8F9FC;
+  --bg-hover:        #F0F1F8;
+  --bg-active:       #EEF2FF;
+  --bg-input:        #FFFFFF;
+  --bg-sidebar:      #FFFFFF;
+
+  /* Bordas */
+  --border:          #E5E7EF;
+  --border-light:    #F0F1F8;
+  --border-focus:    var(--primary);
+
+  /* Texto */
+  --text-primary:    #1A1D2E;
+  --text-secondary:  #6B7280;
+  --text-tertiary:   #9CA3AF;
+  --text-inverse:    #FFFFFF;
+  --text-on-primary: #FFFFFF;
+
+  /* Sombras */
+  --shadow-xs:   0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm:   0 2px 8px rgba(0,0,0,0.06);
+  --shadow-md:   0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg:   0 8px 32px rgba(0,0,0,0.12);
+  --shadow-xl:   0 20px 60px rgba(0,0,0,0.15);
+
+  /* Status / Cores semânticas */
+  --success:         #10B981;
+  --success-bg:      #ECFDF5;
+  --warning:         #F59E0B;
+  --warning-bg:      #FFFBEB;
+  --error:           #EF4444;
+  --error-bg:        #FEF2F2;
+  --info:            #3B82F6;
+  --info-bg:         #EFF6FF;
+
+  /* Força de senha */
+  --strength-weak:        #EF4444;
+  --strength-fair:        #F59E0B;
+  --strength-strong:      #10B981;
+  --strength-very-strong: #6C63FF;
+
+  /* Tipografia */
+  --font:            'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:       'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+
+  /* Tamanhos de fonte */
+  --text-xs:    11px;
+  --text-sm:    12px;
+  --text-base:  14px;
+  --text-md:    15px;
+  --text-lg:    18px;
+  --text-xl:    22px;
+  --text-2xl:   28px;
+
+  /* Raios de borda */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+  /* Espaçamentos */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Transições */
+  --transition-fast:   100ms ease;
+  --transition-base:   180ms ease;
+  --transition-slow:   300ms ease;
+  --transition-spring: 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Layout */
+  --sidebar-width:      200px;
+  --titlebar-height:    40px;
+  --panel-width:        480px;
+}
+
+/* ─── Tema Escuro ─────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --primary:         #7C73FF;
+  --primary-hover:   #6A61F0;
+  --primary-light:   #1E1A3F;
+  --primary-dim:     rgba(124, 115, 255, 0.15);
+
+  --bg:              #0F0F16;
+  --bg-surface:      #17172A;
+  --bg-surface-2:    #1E1E32;
+  --bg-hover:        #22223A;
+  --bg-active:       #1E1A3F;
+  --bg-input:        #1E1E32;
+  --bg-sidebar:      #17172A;
+
+  --border:          #2A2A45;
+  --border-light:    #252540;
+  --border-focus:    var(--primary);
+
+  --text-primary:    #E8E9F3;
+  --text-secondary:  #8B8FA8;
+  --text-tertiary:   #5C6080;
+  --text-inverse:    #1A1D2E;
+  --text-on-primary: #FFFFFF;
+
+  --shadow-xs:   0 1px 2px rgba(0,0,0,0.2);
+  --shadow-sm:   0 2px 8px rgba(0,0,0,0.25);
+  --shadow-md:   0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg:   0 8px 32px rgba(0,0,0,0.4);
+  --shadow-xl:   0 20px 60px rgba(0,0,0,0.5);
+
+  --success-bg:  #052E1A;
+  --warning-bg:  #2D1B00;
+  --error-bg:    #2D0A0A;
+  --info-bg:     #0A1A33;
+}

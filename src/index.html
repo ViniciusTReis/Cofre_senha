@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guarda Senha — Login</title>
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+<!-- ─── Barra de título customizada (frameless) ─────────────────────────── -->
+<div class="auth-page">
+<header class="titlebar" id="titlebar">
+  <div class="titlebar__brand">
+    <!-- Logo SVG inline (cadeado) -->
+    <div class="titlebar__logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/>
+      </svg>
+    </div>
+    <span class="titlebar__name">Guarda Senha</span>
+  </div>
+
+  <!-- Controles de tema, idioma e janela -->
+  <div class="auth-titlebar-controls">
+    <!-- Botão de tema -->
+    <button class="theme-toggle-btn" id="btnThemeToggle" title="Alternar tema">
+      <svg viewBox="0 0 24 24" fill="currentColor" id="iconTheme">
+        <path d="M12 18a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m0-16A2 2 0 0 0 10 4a2 2 0 0 0 2-2 2 2 0 0 0-2 2m0 18a2 2 0 0 0 2 2 2 2 0 0 0-2 2 2 2 0 0 0-2-2 2 2 0 0 0 2-2M4.22 5.64L2.81 7.05 4.22 8.46 5.64 7.05 4.22 5.64m15.56 12.72-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41m-15.56 0-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41m15.56-12.72 1.41 1.41-1.41 1.41-1.41-1.41 1.41-1.41M2 11a1 1 0 0 0-1 1 1 1 0 0 0 1 1h2a1 1 0 0 0 1-1 1 1 0 0 0-1-1H2m19 0a1 1 0 0 0-1 1 1 1 0 0 0 1 1h2a1 1 0 0 0 1-1 1 1 0 0 0-1-1h-2z"/>
+      </svg>
+    </button>
+
+    <!-- Botão de idioma com dropdown -->
+    <div class="lang-dropdown-wrapper" style="position: relative;">
+      <button class="lang-btn" id="btnLang">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+          <path d="M12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2m0 2a8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8 8 8 0 0 0-8-8m-1 3v2h-3v2h1.5a6 6 0 0 0 5 4.93V17h2v-1.07A6 6 0 0 0 21 11v-2h-3V7h-2v2h-3V7h-2z"/>
+        </svg>
+        <span id="langLabel">PT</span>
+      </button>
+
+      <!-- Painel de Idiomas (Dropdown) -->
+      <div class="lang-dropdown-menu" id="langDropdown" style="display: none;">
+        <button class="lang-dropdown-item" data-lang="pt">🇧🇷 Português</button>
+        <button class="lang-dropdown-item" data-lang="en">🇺🇸 English</button>
+        <button class="lang-dropdown-item" data-lang="es">🇪🇸 Español</button>
+      </div>
+    </div>
+
+    <!-- Controles da janela -->
+    <div class="titlebar__controls">
+      <button class="titlebar__btn" id="btnMinimize" title="Minimizar">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="11" width="16" height="2"/></svg>
+      </button>
+      <button class="titlebar__btn" id="btnMaximize" title="Maximizar">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="titlebar__btn titlebar__btn--close" id="btnClose" title="Fechar">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ─── Conteúdo principal ──────────────────────────────────────────────── -->
+<div class="auth-content" id="authContent">
+
+  <!-- Painel Esquerdo: Login -->
+  <div class="auth-left" id="panelLogin">
+    <div class="auth-blob"></div>
+    <div class="auth-left__inner">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="auth-logo__icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="auth-logo__name">Guarda Senha</div>
+          <div class="auth-logo__sub" data-i18n="nav.local_account">Gerenciador de Senhas</div>
+        </div>
+      </div>
+
+      <!-- Cabeçalho -->
+      <div class="auth-form-header">
+        <h2 data-i18n="auth.welcome_back">Bem-vindo de volta!</h2>
+        <p data-i18n="auth.login_subtitle">Faça login para acessar suas senhas com segurança.</p>
+      </div>
+
+      <!-- Mensagem de erro/bloqueio -->
+      <div class="auth-lock-msg" id="authError" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        <span id="authErrorMsg"></span>
+      </div>
+
+      <!-- Formulário de Login -->
+      <form class="auth-form" id="loginForm" autocomplete="off">
+        <!-- Código único -->
+        <div class="form-group">
+          <div class="input-wrapper">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 1 5 5 5 5 0 0 1-5 5A5 5 0 0 1 7 7a5 5 0 0 1 5-5m0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/></svg>
+            </span>
+            <input type="text" class="input" id="inputUniqueCode"
+              data-i18n-placeholder="auth.unique_code"
+              placeholder="Código único de identificação"
+              autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <!-- Senha mestre -->
+        <div class="form-group">
+          <div class="input-wrapper">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+            </span>
+            <input type="password" class="input" id="inputMasterPassword"
+              data-i18n-placeholder="auth.master_password"
+              placeholder="Senha mestre"
+              autocomplete="current-password">
+            <button type="button" class="input-action" id="btnToggleLoginPassword">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            </button>
+          </div>
+        </div>
+
+
+
+        <!-- Botão Entrar -->
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="btnLogin">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+          <span data-i18n="auth.login_btn">Entrar</span>
+        </button>
+
+        <div class="auth-divider">
+          <span data-i18n="auth.or">ou</span>
+        </div>
+
+        <!-- Botão Criar Conta -->
+        <button type="button" class="btn btn-secondary btn-full btn-lg" id="btnGoCreateAccount">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <span data-i18n="auth.create_account">Criar nova conta</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Painel Direito: Criar Conta -->
+  <div class="auth-right" id="panelRegister">
+    <div class="auth-right__inner">
+      <div>
+        <h2 data-i18n="auth.create_title">Criar conta</h2>
+        <h3 data-i18n="auth.create_subtitle">Crie sua conta local e defina sua senha mestre.</h3>
+      </div>
+
+      <!-- Mensagem de erro no cadastro -->
+      <div class="auth-lock-msg" id="registerError" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        <span id="registerErrorMsg"></span>
+      </div>
+
+      <form class="auth-form" id="registerForm" autocomplete="off">
+        <!-- Nome -->
+        <div class="form-group">
+          <div class="input-wrapper">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 1 5 5 5 5 0 0 1-5 5A5 5 0 0 1 7 7a5 5 0 0 1 5-5m0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/></svg>
+            </span>
+            <input type="text" class="input" id="inputRegName"
+              data-i18n-placeholder="auth.account_name"
+              placeholder="Nome da conta (ex.: Pessoal, Trabalho)">
+          </div>
+        </div>
+
+        <!-- Senha mestre -->
+        <div class="form-group">
+          <div class="input-wrapper">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+            </span>
+            <input type="password" class="input" id="inputRegPassword"
+              data-i18n-placeholder="auth.master_password"
+              placeholder="Senha mestre" autocomplete="new-password">
+            <button type="button" class="input-action" id="btnToggleRegPassword">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirmar senha -->
+        <div class="form-group">
+          <div class="input-wrapper">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+            </span>
+            <input type="password" class="input" id="inputRegConfirmPassword"
+              data-i18n-placeholder="auth.confirm_password"
+              placeholder="Confirmar senha mestre" autocomplete="new-password">
+            <button type="button" class="input-action" id="btnToggleRegConfirmPassword">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Requisitos de senha -->
+        <div>
+          <p class="form-label" data-i18n="auth.requirements_title" style="margin-bottom:8px;">Requisitos da senha mestre:</p>
+          <div class="password-requirements">
+            <div class="requirement unmet" id="req-min">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="auth.req_min">Mínimo de 12 caracteres</span>
+            </div>
+            <div class="requirement unmet" id="req-upper">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="auth.req_upper">Uma letra maiúscula</span>
+            </div>
+            <div class="requirement unmet" id="req-lower">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="auth.req_lower">Uma letra minúscula</span>
+            </div>
+            <div class="requirement unmet" id="req-number">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="auth.req_number">Um número</span>
+            </div>
+            <div class="requirement unmet" id="req-symbol">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="auth.req_symbol">Um símbolo especial</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info box -->
+        <div class="auth-info-box">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          <span data-i18n="auth.unique_code_info">Ao criar sua conta, um código único de identificação será gerado. Guarde-o com segurança.</span>
+        </div>
+
+        <!-- Botão criar conta -->
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="btnRegister">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <span data-i18n="auth.create_btn">Criar conta</span>
+        </button>
+
+        <button type="button" class="auth-back-link" id="btnBackToLogin">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          <span data-i18n="auth.back_to_login">Voltar para o login</span>
+        </button>
+      </form>
+    </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Modal: Código Único Gerado ──────────────────────────────────────── -->
+<div class="modal-backdrop" id="modalUniqueCode" style="display:none;">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title" data-i18n="auth.unique_code_generated">Código Único Gerado!</div>
+        <p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:4px;" data-i18n="auth.unique_code_desc">
+          Guarde este código em um local seguro.
+        </p>
+      </div>
+    </div>
+    <div class="modal__body">
+      <!-- Exibição do código -->
+      <div class="unique-code unique-code-display" id="displayUniqueCode" onclick="copyUniqueCode()"></div>
+
+      <!-- Botão copiar -->
+      <button class="btn btn-secondary btn-full" id="btnCopyUniqueCode" onclick="copyUniqueCode()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+        <span data-i18n="auth.copy_code">Copiar código</span>
+      </button>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn-primary btn-full btn-lg" id="btnSavedCode" disabled>
+        <span data-i18n="auth.save_code">Salvei meu código - Entrar</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Scripts ──────────────────────────────────────────────────────────── -->
+<script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>

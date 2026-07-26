@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guarda Senha</title>
+
+  <!-- Estilos Globais e Componentes -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <!-- Estilos das Views -->
+  <link rel="stylesheet" href="css/views/groups.css">
+  <link rel="stylesheet" href="css/views/passwords.css">
+  <link rel="stylesheet" href="css/views/notes.css">
+  <link rel="stylesheet" href="css/views/settings.css">
+  <link rel="stylesheet" href="css/views/generator.css">
+</head>
+<body>
+
+<!-- ─── Barra de título customizada (frameless) ─────────────────────────── -->
+<header class="titlebar" id="titlebar">
+  <div class="titlebar__brand">
+    <div class="titlebar__logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 1C9.24 1 7 3.24 7 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6C17 3.24 14.76 1 12 1zm0 2c1.66 0 3 1.34 3 3v2H9V6c0-1.66 1.34-3 3-3zm0 9a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/>
+      </svg>
+    </div>
+    <span class="titlebar__name">Guarda Senha</span>
+  </div>
+
+  <div class="titlebar__controls">
+    <button class="titlebar__btn" id="btnMinimize" title="Minimizar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="11" width="16" height="2"/></svg>
+    </button>
+    <button class="titlebar__btn" id="btnMaximize" title="Maximizar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <button class="titlebar__btn titlebar__btn--close" id="btnClose" title="Fechar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ─── Layout Principal ────────────────────────────────────────────────── -->
+<div class="app-layout">
+  
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-nav-label" data-i18n="nav.local_account">CONTA LOCAL</div>
+      
+      <button class="sidebar-item active" data-view="groups">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 2H3c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-9 14c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3zm0-8c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1zm5 0h-3c-.55 0-1 .45-1 1s.45 1 1 1h3c.55 0 1-.45 1-1s-.45-1-1-1zm-9 0H5c-.55 0-1 .45-1 1s.45 1 1 1h3c.55 0 1-.45 1-1s-.45-1-1-1z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.groups">Grupos</span>
+      </button>
+
+      <button class="sidebar-item" data-view="generator">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.88 9.71L15.41 12l.47.29c.31.2.31.62 0 .82l-.47.29.29.47c.2.31-.2.72-.51.52l-.47-.29-.29.47c-.2.31-.62.31-.82 0l-.29-.47-.47.29c-.31.2-.72-.2-.52-.51l.29-.47-.29-.47c-.2-.31-.2-.62 0-.82l.47-.29-.29-.47c-.2-.31.2-.72.51-.52l.47.29.29-.47c.2-.31.62-.31.82 0l.29.47.47-.29c.31-.2.72.2.52.51zM11 15H8v-3h3v3zm-4-4H4V8h3v3zm8-4h-3V4h3v3z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.password_generator">Gerador de Senhas</span>
+      </button>
+
+      <button class="sidebar-item" data-view="notes">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm14 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.notes">Anotações</span>
+      </button>
+
+      <button class="sidebar-item" data-view="files">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H8v-2h6v2zm2-4H8v-2h8v2z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.files">Arquivos</span>
+      </button>
+
+      <div class="divider" style="margin: 8px 12px; opacity: 0.5;"></div>
+
+      <button class="sidebar-item" data-view="import_export">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.import_export">Importar / Exportar</span>
+      </button>
+
+      <button class="sidebar-item" data-view="settings">
+        <div class="sidebar-item__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </div>
+        <span class="sidebar-item__label" data-i18n="nav.settings">Configurações</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-profile" id="userProfileBtn">
+        <div class="sidebar-profile__avatar" id="userAvatar">A</div>
+        <div class="sidebar-profile__info">
+          <div class="sidebar-profile__name" id="userNameDisplay">Usuário</div>
+          <div class="sidebar-profile__sub" data-i18n="nav.local_account">Conta Local</div>
+        </div>
+      </div>
+      
+      <button class="sidebar-lock-btn" id="btnLockApp">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span data-i18n="nav.lock">Bloquear Cofre</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Content Area (onde injetaremos as views) -->
+  <main class="content-area" id="mainContent">
+    <!-- View de loading inicial -->
+    <div class="empty-state" style="height:100%;">
+      <div class="spinner" style="border-top-color:var(--primary);width:32px;height:32px;border-width:3px;"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ─── Container de Toasts ─────────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ─── Scripts ──────────────────────────────────────────────────────────── -->
+<script src="js/i18n.js"></script>
+
+<!-- Componentes auxiliares (vamos criá-los na fase 7) -->
+<script src="js/components/icon-helper.js"></script>
+<script src="js/components/modal.js"></script>
+<script src="js/components/sidebar-panel.js"></script>
+<script src="js/components/toast.js"></script>
+<script src="js/components/confirm-dialog.js"></script>
+
+<!-- Lógica Principal do App -->
+<script src="js/app.js"></script>
+
+<!-- Controllers das Views (fase 8) -->
+<script src="js/views/groups-view.js"></script>
+<script src="js/views/passwords-view.js"></script>
+<script src="js/views/generator-view.js"></script>
+<script src="js/views/notes-view.js"></script>
+<script src="js/views/files-view.js"></script>
+<script src="js/views/import-export-view.js"></script>
+<script src="js/views/settings-view.js"></script>
+
+</body>
+</html>
