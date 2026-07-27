@@ -17,7 +17,11 @@ const { encrypt, decrypt, verifyPassword } = require('./crypto');
  * @param {Buffer} key - Chave de criptografia da sessão
  */
 function getGroups(userId, key) {
+  // Se a chave de criptografia não estiver presente na sessão, retorna lista vazia de forma segura
+  if (!key) return [];
+
   const db = getDb();
+  // Busca todos os grupos do usuário juntamente com a quantidade de senhas vinculadas a cada um
   const rows = db.prepare(`
     SELECT g.*,
            COUNT(p.id) as password_count
@@ -28,17 +32,26 @@ function getGroups(userId, key) {
     ORDER BY g.is_favorite DESC, g.order_index ASC, g.created_at ASC
   `).all(userId);
 
+  // Descriptografa os dados de cada grupo utilizando a chave da sessão
   return rows.map(row => decryptGroup(row, key));
 }
 
 /**
  * Cria um novo grupo.
+ * @param {string} userId - ID do usuário proprietário
+ * @param {Object} data - Dados do grupo (nome, ícone, cor)
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 function createGroup(userId, { name, icon, color }, key) {
+  // Garante a existência da chave antes de criptografar
+  if (!key) return { success: false, message: 'key_required' };
+
   const db  = getDb();
   const id  = uuidv4();
+  // Obtém o índice da última ordem para ordenação dos cards
   const max = db.prepare('SELECT MAX(order_index) as m FROM groups WHERE user_id = ?').get(userId);
 
+  // Insere o grupo criptografado no banco de dados SQLite
   db.prepare(`
     INSERT INTO groups (id, user_id, name_enc, icon, color, order_index)
     VALUES (?, ?, ?, ?, ?, ?)
@@ -49,9 +62,17 @@ function createGroup(userId, { name, icon, color }, key) {
 
 /**
  * Atualiza um grupo existente.
+ * @param {string} userId - ID do usuário proprietário
+ * @param {string} id - ID do grupo a ser modificado
+ * @param {Object} data - Novos dados do grupo
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 function updateGroup(userId, id, { name, icon, color }, key) {
+  // Garante a existência da chave antes de criptografar
+  if (!key) return { success: false, message: 'key_required' };
+
   const db = getDb();
+  // Atualiza nome criptografado, ícone, cor e timestamp de alteração do grupo
   db.prepare(`
     UPDATE groups SET name_enc = ?, icon = ?, color = ?, updated_at = strftime('%s', 'now')
     WHERE id = ? AND user_id = ?
@@ -60,15 +81,36 @@ function updateGroup(userId, id, { name, icon, color }, key) {
 }
 
 /**
- * Exclui um grupo e todas as suas senhas.
+ * Exclui um grupo. Caso existam senhas vinculadas, exige a confirmação da senha mestre.
+ * @param {string} userId - ID do usuário proprietário
+ * @param {string} id - ID do grupo a ser excluído
+ * @param {string} [masterPassword] - Senha mestre enviada para confirmação
+ * @param {string} [uniqueCode] - Código único opcional
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 async function deleteGroup(userId, id, masterPassword, uniqueCode, key) {
   const db   = getDb();
+  // Busca o usuário logado para validar o hash da senha mestre
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-  if (!user) return { success: false };
+  if (!user) return { success: false, message: 'user_not_found' };
 
-  // Caso senha e código único tenham sido passados, valida as credenciais
-  if (masterPassword && uniqueCode) {
+  // Verifica a contagem de senhas cadastradas no grupo
+  const countRow = db.prepare('SELECT COUNT(*) as count FROM passwords WHERE group_id = ? AND user_id = ?').get(id, userId);
+  const passwordCount = countRow ? countRow.count : 0;
+
+  // Se houver senhas no grupo, exige obrigatoriamente a senha mestre
+  if (passwordCount > 0) {
+    if (!masterPassword) {
+      return { success: false, message: 'master_password_required' };
+    }
+
+    // Valida a senha mestre fornecida pelo usuário
+    const passOk = await verifyPassword(masterPassword, user.master_password_hash);
+    if (!passOk) {
+      return { success: false, message: 'invalid_master_password' };
+    }
+  } else if (masterPassword && uniqueCode) {
+    // Se credenciais adicionais foram passadas mesmo sem senhas, faz a verificação normal
     const [passOk, codeOk] = await Promise.all([
       verifyPassword(masterPassword, user.master_password_hash),
       verifyPassword(uniqueCode, user.unique_code_hash)
@@ -76,7 +118,7 @@ async function deleteGroup(userId, id, masterPassword, uniqueCode, key) {
     if (!passOk || !codeOk) return { success: false, message: 'invalid_credentials' };
   }
 
-  // Executa exclusão do grupo (as senhas vinculadas serão removidas por cascata ou diretamente)
+  // Executa a exclusão em cascata das senhas e do grupo
   db.prepare('DELETE FROM passwords WHERE group_id = ? AND user_id = ?').run(id, userId);
   db.prepare('DELETE FROM groups WHERE id = ? AND user_id = ?').run(id, userId);
   return { success: true };
@@ -111,8 +153,14 @@ function reorderGroups(userId, orderedIds) {
 
 /**
  * Retorna todas as senhas de um grupo (ou todas as senhas se groupId for 'all' ou nulo).
+ * @param {string} userId - ID do usuário
+ * @param {string} groupId - ID do grupo selecionado ou 'all'
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 function getPasswordsByGroup(userId, groupId, key) {
+  // Retorna array vazio se a chave de sessão não estiver carregada
+  if (!key) return [];
+
   const db = getDb();
   let rows;
 
@@ -129,13 +177,18 @@ function getPasswordsByGroup(userId, groupId, key) {
     `).all(groupId, userId);
   }
 
+  // Mapeia cada registro descriptografando os dados sensíveis
   return rows.map(row => decryptPassword(row, key));
 }
 
 /**
  * Retorna uma senha específica pelo ID.
+ * @param {string} userId - ID do usuário
+ * @param {string} id - ID da senha
+ * @param {Buffer} key - Chave de criptografia
  */
 function getPasswordById(userId, id, key) {
+  if (!key) return null;
   const db  = getDb();
   const row = db.prepare('SELECT * FROM passwords WHERE id = ? AND user_id = ?').get(id, userId);
   if (!row) return null;
@@ -143,13 +196,19 @@ function getPasswordById(userId, id, key) {
 }
 
 /**
- * Cria uma nova senha no cofre.
+ * Cria uma nova senha no cofre e salva detalhes adicionais caso fornecidos.
+ * @param {string} userId - ID do usuário
+ * @param {Object} data - Dados da senha e informações adicionais
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 function createPassword(userId, data, key) {
+  if (!key) return { success: false, message: 'key_required' };
+
   const db = getDb();
   const id = uuidv4();
   const targetGroupId = data.groupId || data.group_id;
 
+  // Criptografa e insere a senha principal
   db.prepare(`
     INSERT INTO passwords (id, group_id, user_id, name_enc, username_enc, password_enc, url_enc, notes_enc, category_enc, is_favorite)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -164,16 +223,33 @@ function createPassword(userId, data, key) {
     data.isFavorite ? 1 : 0
   );
 
+  // Se forem passadas informações adicionais (2FA, usuário de recuperação, telefone)
+  if (data.twoFactor || data.recovery || data.phone || data.authType) {
+    updatePasswordDetails(userId, id, {
+      authType:  data.authType || '',
+      twoFactor: data.twoFactor || '',
+      recovery:  data.recovery || '',
+      phone:     data.phone || ''
+    }, key);
+  }
+
   return { success: true, id };
 }
 
 /**
- * Atualiza uma senha existente.
+ * Atualiza uma senha existente e suas informações adicionais.
+ * @param {string} userId - ID do usuário
+ * @param {string} id - ID da senha a ser editada
+ * @param {Object} data - Novos dados da senha
+ * @param {Buffer} key - Chave de criptografia da sessão
  */
 function updatePassword(userId, id, data, key) {
+  if (!key) return { success: false, message: 'key_required' };
+
   const db = getDb();
   const targetGroupId = data.groupId || data.group_id;
 
+  // Atualiza os campos principais da senha
   db.prepare(`
     UPDATE passwords
     SET name_enc = ?, username_enc = ?, password_enc = ?, url_enc = ?,
@@ -191,6 +267,17 @@ function updatePassword(userId, id, data, key) {
     targetGroupId,
     id, userId
   );
+
+  // Atualiza também os detalhes adicionais se enviados
+  if (data.twoFactor !== undefined || data.recovery !== undefined || data.phone !== undefined || data.authType !== undefined) {
+    updatePasswordDetails(userId, id, {
+      authType:  data.authType || '',
+      twoFactor: data.twoFactor || '',
+      recovery:  data.recovery || '',
+      phone:     data.phone || ''
+    }, key);
+  }
+
   return { success: true };
 }
 
@@ -234,6 +321,7 @@ function togglePasswordFavorite(userId, id) {
  * Retorna os detalhes adicionais de uma senha.
  */
 function getPasswordDetails(userId, passwordId, key) {
+  if (!key) return null;
   const db = getDb();
   // Verifica que a senha pertence ao usuário
   const pwd = db.prepare('SELECT id FROM passwords WHERE id = ? AND user_id = ?').get(passwordId, userId);
@@ -258,6 +346,7 @@ function getPasswordDetails(userId, passwordId, key) {
  * Cria ou atualiza os detalhes adicionais de uma senha.
  */
 function updatePasswordDetails(userId, passwordId, data, key) {
+  if (!key) return { success: false };
   const db  = getDb();
   const pwd = db.prepare('SELECT id FROM passwords WHERE id = ? AND user_id = ?').get(passwordId, userId);
   if (!pwd) return { success: false };
@@ -271,10 +360,10 @@ function updatePasswordDetails(userId, passwordId, data, key) {
           updated_at = strftime('%s', 'now')
       WHERE password_id = ?
     `).run(
-      encrypt(data.authType,  key),
-      encrypt(data.twoFactor, key),
-      encrypt(data.recovery,  key),
-      encrypt(data.phone,     key),
+      encrypt(data.authType  || '', key),
+      encrypt(data.twoFactor || '', key),
+      encrypt(data.recovery  || '', key),
+      encrypt(data.phone     || '', key),
       passwordId
     );
   } else {
@@ -283,10 +372,10 @@ function updatePasswordDetails(userId, passwordId, data, key) {
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(
       uuidv4(), passwordId,
-      encrypt(data.authType,  key),
-      encrypt(data.twoFactor, key),
-      encrypt(data.recovery,  key),
-      encrypt(data.phone,     key)
+      encrypt(data.authType  || '', key),
+      encrypt(data.twoFactor || '', key),
+      encrypt(data.recovery  || '', key),
+      encrypt(data.phone     || '', key)
     );
   }
 
@@ -311,6 +400,23 @@ function decryptGroup(row, key) {
 }
 
 function decryptPassword(row, key) {
+  const db = getDb();
+  // Busca detalhes adicionais vinculados à senha (se houver)
+  let detailsObj = {};
+  try {
+    const detailsRow = db.prepare('SELECT * FROM password_details WHERE password_id = ?').get(row.id);
+    if (detailsRow) {
+      detailsObj = {
+        authType:  decrypt(detailsRow.auth_type_enc,  key),
+        twoFactor: decrypt(detailsRow.two_factor_enc, key),
+        recovery:  decrypt(detailsRow.recovery_enc,   key),
+        phone:     decrypt(detailsRow.phone_enc,      key)
+      };
+    }
+  } catch (err) {
+    console.error('[PasswordManager] Erro ao carregar detalhes adicionais:', err);
+  }
+
   return {
     id:          row.id,
     groupId:     row.group_id,
@@ -323,7 +429,11 @@ function decryptPassword(row, key) {
     category:    decrypt(row.category_enc, key),
     isFavorite:  row.is_favorite === 1,
     createdAt:   row.created_at,
-    updatedAt:   row.updated_at
+    updatedAt:   row.updated_at,
+    authType:    detailsObj.authType || '',
+    twoFactor:   detailsObj.twoFactor || '',
+    recovery:    detailsObj.recovery || '',
+    phone:       detailsObj.phone || ''
   };
 }
 

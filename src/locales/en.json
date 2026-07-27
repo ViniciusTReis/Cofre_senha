@@ -52,6 +52,7 @@
     "title": "Groups",
     "subtitle": "Organize your passwords into groups for easy access.",
     "search": "Search groups...",
+    "new": "Create new group",
     "new_group": "New Group",
     "passwords": "passwords",
     "drag_reorder": "Drag groups to reorder.",

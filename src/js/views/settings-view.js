@@ -4,7 +4,20 @@
 
 window.SettingsView = {
   currentTab: 'appearance',
-  colors: ['#6C63FF', '#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#64748B', '#000000'],
+  // Lista de 11 cores disponíveis (8 da foto + 2 adicionais + 11ª cor preta)
+  colors: [
+    '#6C63FF', // 1. Roxo (padrão)
+    '#0099FF', // 2. Azul
+    '#00CC99', // 3. Verde Esmeralda
+    '#E60073', // 4. Rosa / Magenta
+    '#FFCC00', // 5. Amarelo
+    '#667085', // 6. Cinza Grafite
+    '#2D3748', // 7. Escuro / Carvão
+    '#FFFFFF', // 8. Branco / Claro
+    '#EF4444', // 9. Vermelho
+    '#8B5CF6', // 10. Violeta
+    '#000000'  // 11. Preto (solicitado pelo usuário)
+  ],
 
   init(app) {
     this.app = app;
@@ -28,127 +41,329 @@ window.SettingsView = {
           </button>
 
           <button class="settings-menu-item ${this.currentTab === 'account' ? 'active' : ''}" data-tab="account">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z"/></svg>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             <span data-i18n="settings.account">Conta</span>
           </button>
         </div>
 
-        <!-- Conteúdo dinâmico -->
-        <div class="settings-content" id="settingsContent">
-          <!-- Renderizado no afterRender baseado na tab -->
+        <!-- Área de Conteúdo da Aba Ativa -->
+        <div class="settings-content" id="settingsTabContent">
+          <!-- Conteúdo injetado via JS pelo renderTab() -->
         </div>
       </div>
     `;
   },
 
   async afterRender() {
-    this.renderTabContent();
-    this.bindEvents();
+    await this.renderTab(this.currentTab);
+    this.bindSidebarEvents();
   },
 
-  bindEvents() {
+  bindSidebarEvents() {
     document.querySelectorAll('.settings-menu-item').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.settings-menu-item').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.currentTab = btn.dataset.tab;
-        this.renderTabContent();
+        this.renderTab(this.currentTab);
       });
     });
   },
 
-  renderTabContent() {
-    const content = document.getElementById('settingsContent');
-    const s = this.app.settings;
+  /**
+   * Renderiza a aba selecionada.
+   * @param {string} tab 
+   */
+  async renderTab(tab) {
+    const content = document.getElementById('settingsTabContent');
+    if (!content) return;
 
-    if (this.currentTab === 'appearance') {
-      const theme = s.theme || 'light';
+    const s = await window.api.settings.getAll();
+
+    if (tab === 'appearance') {
+      const theme = s.theme || 'native';
       const lang = s.language || 'pt';
-      const color = s.primary_color || this.colors[0];
+      const fontSize = s.font_size || 'medium';
+      const primaryColor = s.primary_color || this.colors[0];
+      const appBgColor = s.app_bg_color || '';
+      const textDigitsColor = s.text_digits_color || '';
+      const userName = this.app.currentUser?.name || '';
+      const userAvatar = s.user_avatar || '';
+
+      // Avatar do usuário
+      let avatarContent = userAvatar && (userAvatar.startsWith('data:image/') || userAvatar.startsWith('http') || userAvatar.startsWith('file://'))
+        ? `<img src="${userAvatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" alt="Foto de perfil">`
+        : (userName ? userName.charAt(0).toUpperCase() : 'U');
 
       content.innerHTML = `
         <div class="settings-section">
-          <h2 class="settings-section-title" data-i18n="settings.appearance">Aparência</h2>
-          
-          <div class="settings-group" style="align-items:flex-start; flex-direction:column; gap:var(--space-2);">
-            <div class="settings-group__label" data-i18n="settings.theme">Tema</div>
-            <div class="theme-options">
-              <div class="theme-card ${theme==='light'?'active':''}" data-theme="light">
-                <div class="theme-card__preview" style="background:#F4F5F9; border-color:#E5E7EF;">
-                  <div style="width:24px;height:24px;background:#FFFFFF;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,0.1);"></div>
-                </div>
-                <div class="theme-card__label" data-i18n="settings.theme_light">Claro</div>
+          <!-- Card de Perfil e Nome de Exibição -->
+          <div class="settings-card" style="display:flex; align-items:center; gap:20px; padding:20px; background:var(--bg-surface); border:1px solid var(--border); border-radius:14px; margin-bottom:24px; box-shadow:var(--shadow-xs);">
+            <div style="position:relative; width:64px; height:64px; flex-shrink:0;">
+              <div id="settingsProfileAvatar" style="width:64px; height:64px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; overflow:hidden;">
+                ${avatarContent}
               </div>
-              <div class="theme-card ${theme==='dark'?'active':''}" data-theme="dark">
-                <div class="theme-card__preview" style="background:#0F0F16; border-color:#2A2A45;">
-                  <div style="width:24px;height:24px;background:#17172A;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,0.5);"></div>
-                </div>
-                <div class="theme-card__label" data-i18n="settings.theme_dark">Escuro</div>
-              </div>
-              <div class="theme-card ${theme==='native'?'active':''}" data-theme="native">
-                <div class="theme-card__preview" style="background:linear-gradient(90deg, #F4F5F9 50%, #0F0F16 50%); border-color:var(--border);">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="24" style="color:var(--text-tertiary);"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><path d="M12 6a6 6 0 1 0 6 6 6.007 6.007 0 0 0-6-6zm0 10.5v-9a4.5 4.5 0 1 1 0 9z"/></svg>
-                </div>
-                <div class="theme-card__label" data-i18n="settings.theme_native">Nativo</div>
+              <button type="button" id="btnChangeAvatar" style="position:absolute; bottom:-2px; right:-2px; width:26px; height:26px; border-radius:50%; background:var(--primary); color:#fff; border:2px solid var(--bg-surface); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; box-shadow:var(--shadow-xs);" title="Alterar foto de perfil">
+                📷
+              </button>
+              <input type="file" id="inputProfileAvatar" accept="image/*" style="display:none;">
+            </div>
+
+            <div style="flex:1;">
+              <label class="form-label" style="font-weight:600; margin-bottom:6px;">Nome de exibição</label>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <input type="text" class="input" id="setUserName" value="${userName}" placeholder="Digite seu nome" style="flex:1;">
+                <button class="btn btn-secondary" id="btnSaveName" style="white-space:nowrap;">Salvar</button>
               </div>
             </div>
           </div>
 
-          <div class="settings-group">
-            <div class="settings-group__info">
-              <div class="settings-group__label" data-i18n="settings.language">Idioma</div>
-            </div>
-            <div class="settings-group__control">
-              <select class="input select" id="setLang">
-                <option value="pt" ${lang==='pt'?'selected':''}>Português (BR)</option>
-                <option value="en" ${lang==='en'?'selected':''}>English</option>
-                <option value="es" ${lang==='es'?'selected':''}>Español</option>
-              </select>
-            </div>
-          </div>
+          <!-- Card de Opções de Aparência -->
+          <div class="settings-card" style="padding:24px; background:var(--bg-surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-xs);">
+            <h2 class="settings-section-title" style="margin-bottom:20px;">Aparência</h2>
 
-          <div class="settings-group" style="align-items:flex-start; flex-direction:column; gap:var(--space-3);">
-            <div class="settings-group__label" data-i18n="settings.primary_color">Cor Principal</div>
-            <div class="color-picker-settings">
-              ${this.colors.map(c => `
-                <div class="color-option ${c === color ? 'active' : ''}" style="background-color: ${c}" data-color="${c}">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            <div class="settings-group" style="padding:12px 0;">
+              <div class="settings-group__info"><div class="settings-group__label">Tema</div></div>
+              <div class="settings-group__control">
+                <select class="input select" id="setTheme">
+                  <option value="native" ${theme==='native'?'selected':''}>🔄 Automático</option>
+                  <option value="light" ${theme==='light'?'selected':''}>☀️ Claro</option>
+                  <option value="dark" ${theme==='dark'?'selected':''}>🌙 Escuro</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="divider" style="margin:4px 0; height:1px; background:var(--border);"></div>
+
+            <!-- 1. Cor de Destaque (11 Cores sendo a 11ª preta) -->
+            <div class="settings-group" style="padding:12px 0; align-items:flex-start; flex-direction:column; gap:10px;">
+              <div class="settings-group__label">Cor de destaque</div>
+              <div class="color-picker-settings" style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${this.colors.map(c => `
+                  <div class="color-option ${c.toLowerCase() === primaryColor.toLowerCase() ? 'active' : ''}" style="background-color: ${c}; width:28px; height:28px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; border:2px solid ${c.toLowerCase() === primaryColor.toLowerCase() ? 'var(--text-primary)' : 'var(--border)'}; box-shadow:0 2px 4px rgba(0,0,0,0.12);" data-color="${c}" title="${c}">
+                    ${c.toLowerCase() === primaryColor.toLowerCase() ? `<svg viewBox="0 0 24 24" fill="${c === '#FFFFFF' ? '#000' : '#fff'}" width="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="divider" style="margin:4px 0; height:1px; background:var(--border);"></div>
+
+            <!-- 2. Cor de Fundo do Aplicativo (11 Cores + Seletor/Restaurar) -->
+            <div class="settings-group" style="padding:12px 0; align-items:flex-start; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-space-between; width:100%; align-items:center;">
+                <div class="settings-group__label">Cor de fundo do aplicativo</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <div id="bgColorPreview" style="width:24px; height:24px; border-radius:50%; background-color:${appBgColor || 'var(--bg)'}; border:2px solid var(--border); cursor:pointer;" title="Personalizar cor"></div>
+                  <input type="color" id="inputAppBgColor" value="${appBgColor.startsWith('#') ? appBgColor : '#0f172a'}" style="display:none;">
+                  ${appBgColor ? `<button class="btn btn-ghost btn-xs" id="btnResetBgColor" style="font-size:11px;">Restaurar</button>` : ''}
                 </div>
-              `).join('')}
+              </div>
+              <div class="bg-color-picker-settings" style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${this.colors.map(c => `
+                  <div class="bg-color-option ${c.toLowerCase() === appBgColor.toLowerCase() ? 'active' : ''}" style="background-color: ${c}; width:28px; height:28px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; border:2px solid ${c.toLowerCase() === appBgColor.toLowerCase() ? 'var(--primary)' : 'var(--border)'}; box-shadow:0 2px 4px rgba(0,0,0,0.12);" data-bg-color="${c}" title="${c}">
+                    ${c.toLowerCase() === appBgColor.toLowerCase() ? `<svg viewBox="0 0 24 24" fill="${c === '#FFFFFF' ? '#000' : '#fff'}" width="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="divider" style="margin:4px 0; height:1px; background:var(--border);"></div>
+
+            <!-- 3. Cor dos Dígitos e Textos (11 Cores + Seletor/Restaurar) -->
+            <div class="settings-group" style="padding:12px 0; align-items:flex-start; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-space-between; width:100%; align-items:center;">
+                <div class="settings-group__label">Cor dos dígitos e textos</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <div id="textColorPreview" style="width:24px; height:24px; border-radius:50%; background-color:${textDigitsColor || 'var(--text-primary)'}; border:2px solid var(--border); cursor:pointer;" title="Personalizar cor"></div>
+                  <input type="color" id="inputTextDigitsColor" value="${textDigitsColor.startsWith('#') ? textDigitsColor : '#ffffff'}" style="display:none;">
+                  ${textDigitsColor ? `<button class="btn btn-ghost btn-xs" id="btnResetTextColor" style="font-size:11px;">Restaurar</button>` : ''}
+                </div>
+              </div>
+              <div class="text-color-picker-settings" style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${this.colors.map(c => `
+                  <div class="text-color-option ${c.toLowerCase() === textDigitsColor.toLowerCase() ? 'active' : ''}" style="background-color: ${c}; width:28px; height:28px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; border:2px solid ${c.toLowerCase() === textDigitsColor.toLowerCase() ? 'var(--primary)' : 'var(--border)'}; box-shadow:0 2px 4px rgba(0,0,0,0.12);" data-text-color="${c}" title="${c}">
+                    ${c.toLowerCase() === textDigitsColor.toLowerCase() ? `<svg viewBox="0 0 24 24" fill="${c === '#FFFFFF' ? '#000' : '#fff'}" width="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>` : ''}
+                  </div>
+                `).join('')}
+              </div>
             </div>
           </div>
         </div>
       `;
 
-      // Eventos Aparência
-      content.querySelectorAll('.theme-card').forEach(card => {
-        card.addEventListener('click', async () => {
-          content.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
-          card.classList.add('active');
-          const t = card.dataset.theme;
+      // ── Eventos da Aba Aparência ──────────────────────────────────────────────
+
+      // 1. Upload e Pré-visualização da Foto de Perfil
+      const btnChangeAvatar = content.querySelector('#btnChangeAvatar');
+      const inputAvatar = content.querySelector('#inputProfileAvatar');
+      const avatarContainer = content.querySelector('#settingsProfileAvatar');
+
+      if (btnChangeAvatar && inputAvatar) {
+        btnChangeAvatar.addEventListener('click', () => inputAvatar.click());
+        inputAvatar.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+              const avatarDataUrl = event.target.result;
+              await this.saveSetting('user_avatar', avatarDataUrl);
+              if (avatarContainer) {
+                avatarContainer.style.background = 'transparent';
+                avatarContainer.innerHTML = `<img src="${avatarDataUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+              }
+              this.app.reloadSettings();
+              if (window.Toast) window.Toast.success('Foto de perfil atualizada com sucesso!');
+            };
+            reader.readAsDataURL(file);
+          }
+        });
+      }
+
+      // 2. Salvar Nome de Exibição
+      const btnSaveName = content.querySelector('#btnSaveName');
+      if (btnSaveName) {
+        btnSaveName.addEventListener('click', async () => {
+          const name = content.querySelector('#setUserName')?.value.trim();
+          if (name) {
+            await window.api.auth.updateName(name);
+            if (this.app.currentUser) this.app.currentUser.name = name;
+            const displayEl = document.getElementById('userNameDisplay');
+            if (displayEl) displayEl.textContent = name;
+            this.app.reloadSettings();
+            if (window.Toast) window.Toast.success('Nome de exibição salvo com sucesso!');
+          }
+        });
+      }
+
+      // 3. Alterar Tema (Automático / Claro / Escuro)
+      const selectTheme = content.querySelector('#setTheme');
+      if (selectTheme) {
+        selectTheme.addEventListener('change', async (e) => {
+          const t = e.target.value;
           await this.saveSetting('theme', t);
           localStorage.setItem('cs_theme', t);
           this.app.applyTheme(t);
         });
-      });
+      }
 
-      content.querySelector('#setLang').addEventListener('change', async (e) => {
-        const l = e.target.value;
-        await this.saveSetting('language', l);
-        localStorage.setItem('cs_lang', l);
-        window.i18n.setLanguage(l);
-        this.renderTabContent(); // Re-render to translate specific parts that might have changed
-      });
+      // 4. Alterar Idioma
+      const selectLang = content.querySelector('#setLang');
+      if (selectLang) {
+        selectLang.addEventListener('change', async (e) => {
+          const l = e.target.value;
+          await this.saveSetting('language', l);
+          localStorage.setItem('cs_lang', l);
+          window.i18n.setLanguage(l);
+          this.renderTabContent();
+        });
+      }
 
+      // 5. Alterar Tamanho da Fonte
+      const selectFontSize = content.querySelector('#setFontSize');
+      if (selectFontSize) {
+        selectFontSize.addEventListener('change', async (e) => {
+          const size = e.target.value;
+          await this.saveSetting('font_size', size);
+          this.app.applyFontSize(size);
+          if (window.Toast) window.Toast.success('Tamanho da fonte alterado!');
+        });
+      }
+
+      // 6. Selecionar Cor de Destaque (11 Cores)
       content.querySelectorAll('.color-option').forEach(opt => {
         opt.addEventListener('click', async () => {
-          content.querySelectorAll('.color-option').forEach(o => o.classList.remove('active'));
-          opt.classList.add('active');
           const c = opt.dataset.color;
           await this.saveSetting('primary_color', c);
           document.documentElement.style.setProperty('--primary', c);
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          this.renderTab(this.currentTab);
         });
       });
+
+      // 6b. Selecionar Cor de Fundo do Aplicativo (11 Cores)
+      content.querySelectorAll('.bg-color-option').forEach(opt => {
+        opt.addEventListener('click', async () => {
+          const c = opt.dataset.bgColor;
+          await this.saveSetting('app_bg_color', c);
+          document.documentElement.style.setProperty('--bg', c);
+          document.documentElement.style.setProperty('--bg-surface-2', c);
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          this.renderTab(this.currentTab);
+        });
+      });
+
+      // 6c. Selecionar Cor dos Dígitos e Textos (11 Cores)
+      content.querySelectorAll('.text-color-option').forEach(opt => {
+        opt.addEventListener('click', async () => {
+          const c = opt.dataset.textColor;
+          await this.saveSetting('text_digits_color', c);
+          document.documentElement.style.setProperty('--text-primary', c);
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          this.renderTab(this.currentTab);
+        });
+      });
+
+      // 7. Seleção da Cor de Fundo do Aplicativo via Seletor
+      const bgPreview = content.querySelector('#bgColorPreview');
+      const inputAppBg = content.querySelector('#inputAppBgColor');
+      const btnResetBg = content.querySelector('#btnResetBgColor');
+
+      if (bgPreview && inputAppBg) {
+        bgPreview.addEventListener('click', () => inputAppBg.click());
+        inputAppBg.addEventListener('input', (e) => {
+          const colorHex = e.target.value;
+          bgPreview.style.backgroundColor = colorHex;
+          document.documentElement.style.setProperty('--bg', colorHex);
+          document.documentElement.style.setProperty('--bg-surface-2', colorHex);
+        });
+        inputAppBg.addEventListener('change', async (e) => {
+          const colorHex = e.target.value;
+          await this.saveSetting('app_bg_color', colorHex);
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          if (window.Toast) window.Toast.success('Cor de fundo do aplicativo salva!');
+          this.renderTab(this.currentTab);
+        });
+      }
+
+      if (btnResetBg) {
+        btnResetBg.addEventListener('click', async () => {
+          await this.saveSetting('app_bg_color', '');
+          document.documentElement.style.removeProperty('--bg');
+          document.documentElement.style.removeProperty('--bg-surface-2');
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          this.renderTab(this.currentTab);
+        });
+      }
+
+      // 8. Seleção da Cor dos Dígitos e Textos via Seletor
+      const textPreview = content.querySelector('#textColorPreview');
+      const inputTextDigits = content.querySelector('#inputTextDigitsColor');
+      const btnResetText = content.querySelector('#btnResetTextColor');
+
+      if (textPreview && inputTextDigits) {
+        textPreview.addEventListener('click', () => inputTextDigits.click());
+        inputTextDigits.addEventListener('input', (e) => {
+          const colorHex = e.target.value;
+          textPreview.style.backgroundColor = colorHex;
+          document.documentElement.style.setProperty('--text-primary', colorHex);
+        });
+        inputTextDigits.addEventListener('change', async (e) => {
+          const colorHex = e.target.value;
+          await this.saveSetting('text_digits_color', colorHex);
+          if (this.app && this.app.applyAppearance) this.app.applyAppearance();
+          if (window.Toast) window.Toast.success('Cor dos dígitos e textos salva!');
+          this.renderTab(this.currentTab);
+        });
+      }
+
+      if (btnResetText) {
+        btnResetText.addEventListener('click', async () => {
+          await this.saveSetting('text_digits_color', '');
+          document.documentElement.style.removeProperty('--text-primary');
+          this.renderTabContent();
+        });
+      }
 
     } 
     else if (this.currentTab === 'security') {

@@ -54,7 +54,7 @@ window.GroupsView = {
             <!-- Botão de Novo Grupo -->
             <button class="btn btn-primary" id="btnCreateGroup">
               <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-              <span data-i18n="groups.new">Novo grupo</span>
+              <span data-i18n="groups.new">Criar novo grupo</span>
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ window.GroupsView = {
   },
 
   /**
-   * Renderiza os cards no modo de exibição selecionado.
+   * Renderiza os cards no modo de exibição selecionado (sem botão de 3 pontos).
    * @param {string} filter - Termo de busca opcional
    */
   renderGroups(filter = '') {
@@ -179,24 +179,20 @@ window.GroupsView = {
     // Renderiza cada grupo existente
     for (const g of list) {
       const count = g.passwordCount || 0;
-      const countText = `${count} ${count === 1 ? 'senhat' : 'senhas'}`.replace('senhat', 'senha');
+      const countText = `${count} ${count === 1 ? 'senha' : 'senhas'}`;
       const iconBg = g.color || '#6C63FF';
-      const iconDisplay = g.icon || '📁';
 
       const card = document.createElement('div');
       card.className = 'group-card';
       card.dataset.id = g.id;
 
       if (this.viewMode === 'grid') {
-        // Layout Horizontal (Grid Card)
+        // Layout Horizontal (Grid Card sem botão de 3 pontos)
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <div style="width:44px; height:44px; border-radius:12px; background:${iconBg}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px; box-shadow:0 4px 12px ${iconBg}40;">
+            <div style="width:44px; height:44px; border-radius:12px; background:${iconBg}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px; box-shadow:0 4px 12px ${iconBg}40; overflow:hidden;">
               ${this.getIconHtml(g.icon, g.color)}
             </div>
-            <button class="btn btn-ghost btn-icon btn-group-menu" title="Opções do Grupo">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-            </button>
           </div>
           <div style="margin-top:auto;">
             <div style="font-weight:700; font-size:var(--text-lg); color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${g.name}">${g.name}</div>
@@ -207,10 +203,10 @@ window.GroupsView = {
           </div>
         `;
       } else {
-        // Layout Vertical (List Row)
+        // Layout Vertical (List Row sem botão de 3 pontos)
         card.innerHTML = `
           <div style="display:flex; align-items:center; gap:var(--space-4); flex:1; min-width:0;">
-            <div style="width:40px; height:40px; border-radius:10px; background:${iconBg}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; flex-shrink:0;">
+            <div style="width:40px; height:40px; border-radius:10px; background:${iconBg}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; flex-shrink:0; overflow:hidden;">
               ${this.getIconHtml(g.icon, g.color)}
             </div>
             <div style="flex:1; min-width:0;">
@@ -220,29 +216,15 @@ window.GroupsView = {
           </div>
           <div style="display:flex; align-items:center; gap:var(--space-3);">
             <span style="font-size:var(--text-xs); font-weight:600; color:var(--text-tertiary); background:var(--bg-hover); padding:4px 8px; border-radius:var(--radius-sm);">${count} itens</span>
-            <button class="btn btn-ghost btn-icon btn-group-menu" title="Opções do Grupo">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="18"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-            </button>
           </div>
         `;
       }
 
-      // Clique no card abre as senhas deste grupo
-      card.addEventListener('click', (e) => {
-        if (!e.target.closest('.btn-group-menu')) {
-          if (window.PasswordsView) window.PasswordsView.currentGroupId = g.id;
-          if (this.app) this.app.switchView('passwords');
-        }
+      // Clique no card abre diretamente a tela de senhas deste grupo
+      card.addEventListener('click', () => {
+        if (window.PasswordsView) window.PasswordsView.currentGroupId = g.id;
+        if (this.app) this.app.switchView('passwords');
       });
-
-      // Clique no botão de menu (3 pontos)
-      const btnMenu = card.querySelector('.btn-group-menu');
-      if (btnMenu) {
-        btnMenu.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.showGroupModal(g);
-        });
-      }
 
       container.appendChild(card);
     }
@@ -263,10 +245,15 @@ window.GroupsView = {
   },
 
   /**
-   * Helper para renderizar o ícone ou SVG correspondente do grupo.
+   * Helper para renderizar o ícone (SVG, emoji ou imagem da galeria) correspondente do grupo.
    */
   getIconHtml(icon, color) {
-    // Mapeamento simples de emojis / ícones de grupo
+    // Se o ícone for uma imagem carregada da galeria (base64 Data URL ou link de imagem)
+    if (icon && (icon.startsWith('data:image/') || icon.startsWith('http') || icon.startsWith('file://'))) {
+      return `<img src="${icon}" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;" alt="Ícone">`;
+    }
+
+    // Mapeamento simples de emojis / ícones padrão do grupo
     const iconMap = {
       'gamepad': '🎮',
       'web': '🌐',
@@ -292,14 +279,17 @@ window.GroupsView = {
   },
 
   /**
-   * Modal de Criação / Edição de Grupos com seletor de cor e ícone.
-   * @param {Object|null} group 
+   * Modal de Configurações / Edição do Grupo.
+   * Permite renomear o grupo, alterar a cor de fundo, mudar o ícone (dos 10 padrão ou enviando foto da galeria) e excluir o grupo.
+   * @param {Object|null} group - Objeto do grupo ou null para criação
    */
   showGroupModal(group = null) {
     const isEdit = !!group;
-    const title = isEdit ? 'Editar Grupo' : 'Novo Grupo';
+    const title = isEdit ? 'Configurações do Grupo' : 'Novo Grupo';
 
+    // Lista de cores disponíveis para o fundo/destaque do grupo
     const colors = ['#6C63FF', '#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#64748B'];
+    // Lista de 10 ícones/emojis predefinidos
     const icons = [
       { id: 'folder', label: '📁' },
       { id: 'gamepad', label: '🎮' },
@@ -316,13 +306,16 @@ window.GroupsView = {
     let selectedColor = group ? (group.color || colors[0]) : colors[0];
     let selectedIcon = group ? (group.icon || icons[0].id) : icons[0].id;
 
+    // Conteúdo HTML do formulário de configurações do grupo
     const content = `
       <form id="modalGroupForm" class="form-section">
+        <!-- Campo para Renomear o Grupo -->
         <div class="form-group" style="margin-bottom:var(--space-4);">
           <label class="form-label">Nome do grupo</label>
           <input type="text" class="input" id="gNameInput" value="${group ? group.name : ''}" placeholder="Ex.: Jogos, Sites, Compras, Bancos" required>
         </div>
 
+        <!-- Seletor de Ícone do Grupo (10 Predefinidos + Foto da Galeria) -->
         <div class="form-group" style="margin-bottom:var(--space-4);">
           <label class="form-label">Ícone do Grupo</label>
           <div class="icon-picker-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;" id="iconPicker">
@@ -331,11 +324,26 @@ window.GroupsView = {
                 ${ic.label}
               </div>
             `).join('')}
+            
+            <!-- Swatch de Imagem Personalizada (galeria) -->
+            <div class="icon-swatch custom-photo-swatch ${selectedIcon.startsWith('data:image/') ? 'selected' : ''}" id="customIconSwatch" style="width:36px; height:36px; border-radius:8px; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; overflow:hidden; border:2px solid ${selectedIcon.startsWith('data:image/') ? 'var(--primary)' : 'transparent'};" title="Foto da Galeria">
+              ${selectedIcon.startsWith('data:image/') ? `<img src="${selectedIcon}" style="width:100%; height:100%; object-fit:cover;">` : '🖼️'}
+            </div>
+          </div>
+
+          <!-- Botão para carregar imagem da galeria -->
+          <div style="margin-top: 8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnUploadGroupIcon" style="display:inline-flex; align-items:center; gap:6px; font-size:var(--text-xs);">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="14"><path d="M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z"/></svg>
+              <span>Escolher foto da galeria</span>
+            </button>
+            <input type="file" id="inputCustomGroupIcon" accept="image/*" style="display:none;">
           </div>
         </div>
 
+        <!-- Seletor de Cor de Fundo / Destaque do Grupo -->
         <div class="form-group">
-          <label class="form-label">Cor de destaque</label>
+          <label class="form-label">Cor de fundo do grupo</label>
           <div class="color-picker-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;" id="colorPicker">
             ${colors.map(c => `
               <div class="color-swatch ${c === selectedColor ? 'selected' : ''}" data-color="${c}" style="background-color:${c}; width:32px; height:32px; border-radius:50%; cursor:pointer; border:2px solid ${c === selectedColor ? 'var(--text-primary)' : 'transparent'};"></div>
@@ -347,11 +355,12 @@ window.GroupsView = {
 
     const buttons = [
       { label: 'Cancelar', class: 'btn-ghost' },
-      { label: 'Salvar Grupo', class: 'btn-primary', onClick: async (e, close, bd) => {
+      { label: 'Salvar Alterações', class: 'btn-primary', onClick: async (e, close, bd) => {
           const nameInput = bd.querySelector('#gNameInput');
           const name = nameInput ? nameInput.value.trim() : '';
           if (!name) return;
 
+          // Atualiza grupo existente ou cria novo grupo
           if (isEdit) {
             await window.api.groups.update(group.id, { name, icon: selectedIcon, color: selectedColor });
             if (window.Toast) window.Toast.success('Grupo atualizado com sucesso!');
@@ -365,18 +374,27 @@ window.GroupsView = {
       }}
     ];
 
+    // Se for edição, adiciona o botão de exclusão
     if (isEdit) {
       buttons.unshift({
-        label: 'Excluir Grupo', class: 'btn-danger', onClick: async (e, close) => {
-          const confirm = await window.ConfirmDialog.show({
-            title: 'Excluir Grupo',
-            message: `Tem certeza que deseja excluir o grupo "${group.name}"? Todas as senhas dentro dele também serão excluídas.`
-          });
-          if (confirm) {
-            await window.api.groups.delete(group.id);
-            await this.loadData();
-            close();
-            if (window.Toast) window.Toast.success('Grupo excluído');
+        label: 'Excluir Grupo', class: 'btn-danger', onClick: async (e, closeModal) => {
+          const passwordCount = group.passwordCount || 0;
+
+          // Se tiver senhas salvas, exige confirmação com Senha Mestre
+          if (passwordCount > 0) {
+            this.showDeleteGroupConfirmModal(group, closeModal);
+          } else {
+            // Se não tiver senhas, exclui normalmente após confirmação simples
+            const confirm = await window.ConfirmDialog.show({
+              title: 'Excluir Grupo',
+              message: `Tem certeza que deseja excluir o grupo "${group.name}"?`
+            });
+            if (confirm) {
+              await window.api.groups.delete(group.id);
+              await this.loadData();
+              closeModal();
+              if (window.Toast) window.Toast.success('Grupo excluído com sucesso!');
+            }
           }
         }
       });
@@ -391,8 +409,8 @@ window.GroupsView = {
         const inp = bd.querySelector('#gNameInput');
         if (inp) inp.focus();
 
-        // Seletor de Ícone
-        bd.querySelectorAll('.icon-swatch').forEach(sw => {
+        // Binda os cliques na lista de ícones predefinidos
+        bd.querySelectorAll('.icon-swatch:not(.custom-photo-swatch)').forEach(sw => {
           sw.addEventListener('click', () => {
             bd.querySelectorAll('.icon-swatch').forEach(s => s.style.borderColor = 'transparent');
             sw.style.borderColor = 'var(--primary)';
@@ -400,7 +418,31 @@ window.GroupsView = {
           });
         });
 
-        // Seletor de Cor
+        // Binda o carregamento de fotos da galeria
+        const btnUpload = bd.querySelector('#btnUploadGroupIcon');
+        const fileInput = bd.querySelector('#inputCustomGroupIcon');
+        const customSwatch = bd.querySelector('#customIconSwatch');
+
+        if (btnUpload && fileInput) {
+          btnUpload.addEventListener('click', () => fileInput.click());
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                selectedIcon = event.target.result; // Converte imagem para Data URL Base64
+                if (customSwatch) {
+                  customSwatch.innerHTML = `<img src="${selectedIcon}" style="width:100%; height:100%; object-fit:cover;">`;
+                  bd.querySelectorAll('.icon-swatch').forEach(s => s.style.borderColor = 'transparent');
+                  customSwatch.style.borderColor = 'var(--primary)';
+                }
+              };
+              reader.readAsDataURL(file);
+            }
+          });
+        }
+
+        // Binda os cliques nas bolinhas de cor de fundo
         bd.querySelectorAll('.color-swatch').forEach(sw => {
           sw.addEventListener('click', () => {
             bd.querySelectorAll('.color-swatch').forEach(s => s.style.borderColor = 'transparent');
@@ -408,6 +450,65 @@ window.GroupsView = {
             selectedColor = sw.dataset.color;
           });
         });
+      }
+    });
+  },
+
+  /**
+   * Exibe o modal de confirmação com a Senha Mestre para exclusão de grupos que possuem senhas salvas.
+   * @param {Object} group - Objeto do grupo
+   * @param {Function} closeParentModal - Callback para fechar o modal principal
+   */
+  showDeleteGroupConfirmModal(group, closeParentModal) {
+    const passwordCount = group.passwordCount || 0;
+    const content = `
+      <div class="form-section">
+        <p style="color: var(--text-secondary); margin-bottom: var(--space-4); line-height: 1.5;">
+          Este grupo contém <strong>${passwordCount} ${passwordCount === 1 ? 'senha salva' : 'senhas salvas'}</strong>. 
+          Para confirmar a exclusão permanente do grupo e de todas as suas senhas, digite sua <strong>Senha Mestre</strong> abaixo:
+        </p>
+        <div class="form-group">
+          <label class="form-label">Senha Mestre</label>
+          <input type="password" class="input" id="inputGroupMasterPass" placeholder="Digite sua senha mestre" required autocomplete="off">
+        </div>
+      </div>
+    `;
+
+    window.Modal.show({
+      title: '🔒 Confirmar Exclusão de Grupo',
+      size: 'sm',
+      content,
+      buttons: [
+        { label: 'Cancelar', class: 'btn-ghost' },
+        {
+          label: 'Confirmar Exclusão',
+          class: 'btn-danger',
+          onClick: async (e, closeConfirm, bd) => {
+            const passInput = bd.querySelector('#inputGroupMasterPass');
+            const masterPassword = passInput ? passInput.value.trim() : '';
+
+            if (!masterPassword) {
+              if (window.Toast) window.Toast.warning('Por favor, digite sua senha mestre.');
+              return;
+            }
+
+            // Chama o backend enviando a senha mestre para validar a exclusão
+            const result = await window.api.groups.delete(group.id, masterPassword);
+
+            if (result && result.success) {
+              if (window.Toast) window.Toast.success('Grupo e senhas excluídos com sucesso!');
+              await this.loadData();
+              closeConfirm();
+              if (closeParentModal) closeParentModal();
+            } else {
+              if (window.Toast) window.Toast.error('Senha mestre incorreta! O grupo não foi excluído.');
+            }
+          }
+        }
+      ],
+      onOpen: (bd) => {
+        const inp = bd.querySelector('#inputGroupMasterPass');
+        if (inp) inp.focus();
       }
     });
   }

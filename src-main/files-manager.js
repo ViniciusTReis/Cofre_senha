@@ -126,6 +126,7 @@ function getFilesByGroup(userId, groupId, key) {
     description:  decrypt(row.description_enc, key),
     mimeType:     row.mime_type,
     size:         row.size,
+    isFavorite:   !!row.is_favorite,
     hasThumbnail: !!row.thumbnail_enc,
     thumbnail:    row.thumbnail_enc ? decrypt(row.thumbnail_enc, key) : null,
     createdAt:    row.created_at,
@@ -135,14 +136,31 @@ function getFilesByGroup(userId, groupId, key) {
 
 /**
  * Adiciona um arquivo ao cofre (criptografa e salva no disco).
+ * Aceita apenas imagens e PDFs.
  */
 async function addFile(userId, groupId, filePath, name, description, key) {
-  const db  = getDb();
+  const db = getDb();
 
-  // Valida extensão
-  const ext      = path.extname(filePath).toLowerCase();
+  // Valida extensão (apenas imagens e PDFs conforme instrução do usuário)
+  const ext = path.extname(filePath).toLowerCase();
   const mimeType = ALLOWED_MIME[ext];
   if (!mimeType) return { success: false, message: 'unsupported_format' };
+
+  // Garante que exista um file_group_id válido
+  let targetGroupId = groupId;
+  if (!targetGroupId || targetGroupId === 'all' || targetGroupId === 'default') {
+    let group = db.prepare('SELECT id FROM file_groups WHERE user_id = ? LIMIT 1').get(userId);
+    if (!group) {
+      const newGroupId = uuidv4();
+      db.prepare(`
+        INSERT INTO file_groups (id, user_id, name_enc, icon, color)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(newGroupId, userId, encrypt('Geral', key), 'folder', '#6C63FF');
+      targetGroupId = newGroupId;
+    } else {
+      targetGroupId = group.id;
+    }
+  }
 
   // Lê o arquivo original
   let fileBuffer;
@@ -164,8 +182,7 @@ async function addFile(userId, groupId, filePath, name, description, key) {
     // Gera thumbnail para imagens
     let thumbnailEnc = null;
     if (mimeType.startsWith('image/')) {
-      // Converte para base64 e criptografa como thumbnail
-      const b64 = `data:${mimeType};base64,${fileBuffer.toString('base64').substring(0, 50000)}`;
+      const b64 = `data:${mimeType};base64,${fileBuffer.toString('base64')}`;
       thumbnailEnc = encrypt(b64, key);
     }
 
@@ -174,7 +191,7 @@ async function addFile(userId, groupId, filePath, name, description, key) {
       INSERT INTO files (id, file_group_id, user_id, name_enc, description_enc, mime_type, size, file_path, thumbnail_enc)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      fileId, groupId, userId,
+      fileId, targetGroupId, userId,
       encrypt(name || path.basename(filePath), key),
       encrypt(description || '', key),
       mimeType,
@@ -190,6 +207,18 @@ async function addFile(userId, groupId, filePath, name, description, key) {
     console.error('[Files] Erro ao adicionar arquivo:', e);
     return { success: false, message: 'save_error' };
   }
+}
+
+/**
+ * Alterna o estado de favorito de um arquivo.
+ */
+function toggleFileFavorite(userId, fileId) {
+  const db = getDb();
+  db.prepare(`
+    UPDATE files SET is_favorite = CASE WHEN is_favorite = 1 THEN 0 ELSE 1 END
+    WHERE id = ? AND user_id = ?
+  `).run(fileId, userId);
+  return { success: true };
 }
 
 /**
@@ -264,6 +293,7 @@ module.exports = {
   deleteFileGroup,
   getFilesByGroup,
   addFile,
+  toggleFileFavorite,
   getFileContent,
   updateFile,
   deleteFile

@@ -371,6 +371,31 @@ app.whenReady().then(() => {
     return filesManager.deleteFile(session.userId, id, masterPassword, uniqueCode);
   });
 
+  ipcMain.handle('files:toggleFavorite', (event, id) => {
+    if (!session.userId) return { success: false };
+    return filesManager.toggleFileFavorite(session.userId, id);
+  });
+
+  ipcMain.handle('files:selectAndAdd', async (event, groupId) => {
+    if (!session.userId) return { success: false };
+    const res = dialog.showOpenDialogSync(win, {
+      title: 'Selecionar Arquivos (Imagens e PDFs)',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Imagens e PDFs', extensions: ['png', 'jpg', 'jpeg', 'webp', 'pdf'] }
+      ]
+    });
+    if (!res || res.length === 0) return { success: false, cancelled: true };
+
+    let addedCount = 0;
+    for (const filePath of res) {
+      const name = path.basename(filePath);
+      const addRes = await filesManager.addFile(session.userId, groupId || 'all', filePath, name, '', session.encryptionKey);
+      if (addRes && addRes.success) addedCount++;
+    }
+    return { success: true, count: addedCount };
+  });
+
   ipcMain.handle('files:download', async (event, fileId) => {
     if (!session.userId) return { success: false };
     const file = filesManager.getFileContent(session.userId, fileId, session.encryptionKey);
@@ -427,16 +452,13 @@ app.whenReady().then(() => {
   });
 
   // ─── Handlers de Backup / Importar-Exportar ───────────────────────────────
-  ipcMain.handle('backup:export', async (event, { masterPassword, uniqueCode }) => {
+  ipcMain.handle('backup:export', async (event, { masterPassword }) => {
     if (!session.userId) return { success: false };
 
-    const verified = await authManager.verifyForExport(session.userId, masterPassword, uniqueCode);
-    if (!verified.success) return verified;
-
     const savePath = dialog.showSaveDialogSync(win, {
-      title: 'Exportar Backup',
-      defaultPath: `backup_cofre_${new Date().toISOString().slice(0, 10)}.cofresenha`,
-      filters: [{ name: 'Cofre Senha Backup', extensions: ['cofresenha'] }]
+      title: 'Exportar Backup Criptografado',
+      defaultPath: `cofre_senha_backup_${new Date().toISOString().slice(0, 10)}.cofre`,
+      filters: [{ name: 'Arquivo de Backup Cofre Senha (*.cofre)', extensions: ['cofre'] }]
     });
 
     if (!savePath) return { success: false, cancelled: true };
@@ -444,20 +466,37 @@ app.whenReady().then(() => {
     return backupManager.exportBackup(session.userId, savePath, masterPassword, session.encryptionKey);
   });
 
-  ipcMain.handle('backup:import', async (event, { masterPassword, uniqueCode, mode }) => {
-    if (!session.userId) return { success: false };
-
-    const openPath = dialog.showOpenDialogSync(win, {
-      title: 'Importar Backup',
-      filters: [{ name: 'Cofre Senha Backup', extensions: ['cofresenha'] }],
+  ipcMain.handle('backup:selectFile', async () => {
+    const res = dialog.showOpenDialogSync(win, {
+      title: 'Selecionar Arquivo de Backup',
+      filters: [{ name: 'Arquivo de Backup Cofre Senha (*.cofre)', extensions: ['cofre'] }],
       properties: ['openFile']
     });
+    if (!res || res.length === 0) return null;
+    return res[0];
+  });
 
-    if (!openPath || openPath.length === 0) return { success: false, cancelled: true };
+  ipcMain.handle('backup:verify', async (event, { filePath, masterPassword }) => {
+    return backupManager.verifyBackupFile(filePath, masterPassword);
+  });
 
-    return backupManager.importBackup(
-      session.userId, openPath[0], masterPassword, uniqueCode, mode, session.encryptionKey
-    );
+  ipcMain.handle('backup:import', async (event, { filePath, masterPassword, mode }) => {
+    if (!session.userId) return { success: false };
+    return backupManager.importBackup(session.userId, filePath, masterPassword, mode, session.encryptionKey);
+  });
+
+  ipcMain.handle('backup:getHistory', () => {
+    if (!session.userId) return [];
+    return backupManager.getBackupHistory(session.userId);
+  });
+
+  ipcMain.handle('backup:openFolder', (event, filePath) => {
+    return backupManager.openBackupFolder(filePath);
+  });
+
+  ipcMain.handle('backup:deleteRecord', (event, backupId) => {
+    if (!session.userId) return { success: false };
+    return backupManager.deleteBackupRecord(session.userId, backupId);
   });
 
   // ─── Diálogo para selecionar arquivo ─────────────────────────────────────

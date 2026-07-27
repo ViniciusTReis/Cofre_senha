@@ -10,6 +10,7 @@ window.PasswordsView = {
   currentGroupId: 'all',
   activeTab: 'all', // 'all', 'favorites', 'recent'
   sortMode: 'name_asc', // 'name_asc', 'name_desc', 'date'
+  categoryFilter: 'all', // filtro de categoria selecionada
   groups: [],
   passwords: [],
   editingPassword: null,
@@ -40,7 +41,7 @@ window.PasswordsView = {
                 <span id="breadcrumbGroupName" style="font-weight:600; color:var(--text-primary);">Todas as Senhas</span>
               </div>
               <div class="pw-group-info">
-                <div class="pw-group-icon" id="headerGroupIcon" style="background:#6C63FF;">
+                <div class="pw-group-icon" id="headerGroupIcon" style="background:#6C63FF; overflow:hidden;">
                   🔐
                 </div>
                 <div>
@@ -73,7 +74,7 @@ window.PasswordsView = {
             </div>
           </div>
 
-          <!-- Guias de Filtro e Ordenação -->
+          <!-- Guias de Filtro, Filtro por Categoria e Ordenação -->
           <div class="pw-filter-bar">
             <div class="pw-tabs">
               <button class="pw-tab active" data-tab="all">Todas</button>
@@ -82,7 +83,13 @@ window.PasswordsView = {
             </div>
 
             <div class="pw-controls-right">
-              <span class="text-xs text-secondary">Ordenar por:</span>
+              <!-- Filtro Dinâmico de Categorias Salvas -->
+              <span class="text-xs text-secondary">Categoria:</span>
+              <select class="input" id="selectCategoryFilter" style="width: auto; padding: 4px 8px; font-size: var(--text-xs);">
+                <option value="all">Todas as categorias</option>
+              </select>
+
+              <span class="text-xs text-secondary" style="margin-left:6px;">Ordenar por:</span>
               <select class="input" id="selectSortMode" style="width: auto; padding: 4px 8px; font-size: var(--text-xs);">
                 <option value="name_asc">Nome (A-Z)</option>
                 <option value="name_desc">Nome (Z-A)</option>
@@ -179,14 +186,50 @@ window.PasswordsView = {
 
                 <!-- URL e Notas -->
                 <div>
-                  <div class="pw-drawer-section-title">Informações adicionais</div>
+                  <div class="pw-drawer-section-title">Website e Notas</div>
                   <div class="form-group" style="margin-bottom:var(--space-3);">
                     <label class="form-label">URL / Website (opcional)</label>
                     <input type="url" class="input" id="pwUrlInput" placeholder="Ex.: https://steamcommunity.com">
                   </div>
                   <div class="form-group">
                     <label class="form-label">Notas (opcional)</label>
-                    <textarea class="input" id="pwNotesInput" rows="3" placeholder="Adicione informações adicionais sobre esta conta..."></textarea>
+                    <textarea class="input" id="pwNotesInput" rows="3" placeholder="Adicione observações sobre esta conta..."></textarea>
+                  </div>
+                </div>
+
+                <!-- Botão de Informações Adicionais (Expansível) -->
+                <div>
+                  <button type="button" class="btn btn-secondary btn-full" id="btnToggleAdditionalInfo" style="display:flex; justify-content:space-between; align-items:center; width:100%; font-weight:600; padding:10px 14px; margin-top:var(--space-2); margin-bottom:var(--space-2);">
+                    <span>ℹ️ Informações adicionais</span>
+                    <span id="iconAdditionalInfoArrow" style="transition:transform 0.2s;">▼</span>
+                  </button>
+                </div>
+
+                <!-- Seção Expansível de Informações Adicionais -->
+                <div id="sectionAdditionalInfo" style="display:none; padding:14px; background:var(--bg-hover); border-radius:var(--radius-md); margin-bottom:var(--space-3); border:1px solid var(--border-color);">
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label">Autenticação em duas etapas (2FA)</label>
+                    <input type="text" class="input" id="pw2faInput" placeholder="Ex.: Chave TOTP, aplicativo autenticador...">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label">Usuário de recuperação</label>
+                    <input type="text" class="input" id="pwRecoveryInput" placeholder="Ex.: e-mail de resgate ou usuário reserva">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label">Telefone vinculado</label>
+                    <input type="text" class="input" id="pwPhoneInput" placeholder="Ex.: +55 (11) 99999-9999">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:var(--space-3);">
+                    <label class="form-label">Data de criação</label>
+                    <input type="text" class="input" id="pwCreatedAtInput" readonly disabled style="background:var(--bg-input); opacity:0.8; cursor:not-allowed;">
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Última alteração</label>
+                    <input type="text" class="input" id="pwUpdatedAtInput" readonly disabled style="background:var(--bg-input); opacity:0.8; cursor:not-allowed;">
                   </div>
                 </div>
 
@@ -261,12 +304,42 @@ window.PasswordsView = {
         const count = this.passwords.filter(p => p.groupId === g.id).length;
         if (subEl) subEl.textContent = `${count} ${count === 1 ? 'senha' : 'senhas'} salvas neste grupo`;
         if (iconEl) {
-          iconEl.style.background = g.color || '#6C63FF';
-          iconEl.textContent = g.icon && g.icon.length <= 4 ? g.icon : '📁';
+          if (g.icon && (g.icon.startsWith('data:image/') || g.icon.startsWith('http') || g.icon.startsWith('file://'))) {
+            iconEl.style.background = 'transparent';
+            iconEl.innerHTML = `<img src="${g.icon}" style="width:100%; height:100%; object-fit:cover; border-radius:16px;" alt="Ícone">`;
+          } else {
+            iconEl.style.background = g.color || '#6C63FF';
+            const iconMap = { gamepad: '🎮', web: '🌐', shopping: '🛍️', fastfood: '🍔', streaming: '🎬', bank: '🏦', mail: '✉️', work: '💼', key: '🔑', folder: '📁' };
+            iconEl.textContent = iconMap[g.icon] || (g.icon && g.icon.length <= 4 ? g.icon : '📁');
+          }
         }
         if (btnEdit) btnEdit.style.display = 'inline-flex';
       }
     }
+  },
+
+  /**
+   * Preenche e atualiza o select de filtro de categorias com as categorias disponíveis no grupo.
+   */
+  updateCategoryDropdown() {
+    const selectCat = document.getElementById('selectCategoryFilter');
+    if (!selectCat) return;
+
+    // Obtém as senhas pertencentes ao grupo atual
+    const groupPws = this.currentGroupId === 'all' 
+      ? this.passwords 
+      : this.passwords.filter(p => p.groupId === this.currentGroupId);
+
+    // Obtém as categorias únicas e ordena alfabeticamente
+    const categories = Array.from(new Set(groupPws.map(p => p.category).filter(c => c && c.trim()))).sort();
+
+    let html = `<option value="all">Todas as categorias</option>`;
+    for (const cat of categories) {
+      const selected = this.categoryFilter === cat ? 'selected' : '';
+      html += `<option value="${cat}" ${selected}>${cat}</option>`;
+    }
+
+    selectCat.innerHTML = html;
   },
 
   /**
@@ -310,6 +383,15 @@ window.PasswordsView = {
         this.renderTable();
       });
     });
+
+    // Filtro por Categoria
+    const selectCat = document.getElementById('selectCategoryFilter');
+    if (selectCat) {
+      selectCat.addEventListener('change', (e) => {
+        this.categoryFilter = e.target.value;
+        this.renderTable();
+      });
+    }
 
     // Ordenação
     const selectSort = document.getElementById('selectSortMode');
@@ -381,6 +463,33 @@ window.PasswordsView = {
         this.updateStrengthMeter(e.target.value);
       });
     }
+
+    // Botão do cabeçalho para abrir configurações do grupo selecionado
+    const btnEditHeaderGroup = document.getElementById('btnEditHeaderGroup');
+    if (btnEditHeaderGroup) {
+      btnEditHeaderGroup.addEventListener('click', () => {
+        if (this.currentGroupId && this.currentGroupId !== 'all') {
+          const g = this.groups.find(x => x.id === this.currentGroupId);
+          if (g && window.GroupsView) {
+            window.GroupsView.showGroupModal(g);
+          }
+        }
+      });
+    }
+
+    // Botão para expandir/recolher a seção de Informações Adicionais no drawer
+    const btnToggleAdd = document.getElementById('btnToggleAdditionalInfo');
+    const secAdd = document.getElementById('sectionAdditionalInfo');
+    const arrowAdd = document.getElementById('iconAdditionalInfoArrow');
+    if (btnToggleAdd && secAdd) {
+      btnToggleAdd.addEventListener('click', () => {
+        const isHidden = secAdd.style.display === 'none';
+        secAdd.style.display = isHidden ? 'block' : 'none';
+        if (arrowAdd) {
+          arrowAdd.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+      });
+    }
   },
 
   /**
@@ -390,6 +499,9 @@ window.PasswordsView = {
     const wrapper = document.getElementById('pwTableWrapper');
     if (!wrapper) return;
 
+    // Atualiza o dropdown de categorias dinâmico
+    this.updateCategoryDropdown();
+
     let filtered = [...this.passwords];
 
     // 1. Filtro de Grupo
@@ -397,7 +509,12 @@ window.PasswordsView = {
       filtered = filtered.filter(p => p.groupId === this.currentGroupId);
     }
 
-    // 2. Filtro de Busca
+    // 2. Filtro de Categoria Selecionada
+    if (this.categoryFilter && this.categoryFilter !== 'all') {
+      filtered = filtered.filter(p => (p.category || '').toLowerCase() === this.categoryFilter.toLowerCase());
+    }
+
+    // 3. Filtro de Busca
     const searchVal = document.getElementById('inputSearchPw')?.value.toLowerCase().trim() || '';
     if (searchVal) {
       filtered = filtered.filter(p => 
@@ -407,7 +524,7 @@ window.PasswordsView = {
       );
     }
 
-    // 3. Filtro de Abas (Favoritas / Recentes)
+    // 4. Filtro de Abas (Favoritas / Recentes)
     if (this.activeTab === 'favorites') {
       filtered = filtered.filter(p => p.isFavorite);
     } else if (this.activeTab === 'recent') {
@@ -443,6 +560,7 @@ window.PasswordsView = {
             <th>Nome</th>
             <th>Usuário / E-mail</th>
             <th>Senha</th>
+            <th>Link / Website</th>
             <th>Categoria</th>
             <th>Última alteração</th>
             <th style="width: 80px; text-align: right;">Ações</th>
@@ -455,8 +573,21 @@ window.PasswordsView = {
       const dateStr = p.updatedAt ? new Date(p.updatedAt * 1000).toLocaleDateString('pt-BR') : '—';
       const categoryTag = p.category ? `<span class="category-badge">${p.category}</span>` : '—';
 
+      // Trata a URL para exibição amigável
+      let displayUrl = '—';
+      if (p.url) {
+        try {
+          const formatted = p.url.startsWith('http') ? p.url : `https://${p.url}`;
+          const urlObj = new URL(formatted);
+          displayUrl = urlObj.hostname.replace('www.', '');
+        } catch (e) {
+          displayUrl = p.url.length > 20 ? p.url.substring(0, 20) + '...' : p.url;
+        }
+      }
+
       html += `
         <tr data-id="${p.id}">
+          <!-- Nome do Serviço -->
           <td>
             <div style="display:flex; align-items:center; gap:var(--space-3);">
               <div style="width:34px; height:34px; border-radius:8px; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; font-size:16px;">
@@ -465,7 +596,20 @@ window.PasswordsView = {
               <span style="font-weight:600;">${p.name}</span>
             </div>
           </td>
-          <td style="color:var(--text-secondary);">${p.username || '—'}</td>
+
+          <!-- Usuário / E-mail com opção para copiar -->
+          <td>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="color:var(--text-secondary); max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.username || ''}">${p.username || '—'}</span>
+              ${p.username ? `
+                <button class="btn btn-ghost btn-icon btn-sm btn-copy-user" data-user="${p.username}" title="Copiar Usuário/E-mail">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+                </button>
+              ` : ''}
+            </div>
+          </td>
+
+          <!-- Senha com opção de alternar visibilidade e copiar -->
           <td>
             <div style="display:flex; align-items:center; gap:6px;">
               <span class="pw-masked" id="passText_${p.id}">••••••••••••</span>
@@ -477,8 +621,29 @@ window.PasswordsView = {
               </button>
             </div>
           </td>
+
+          <!-- Link / Website com opção de abrir e copiar -->
+          <td>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${p.url ? `
+                <button class="btn btn-ghost btn-icon btn-sm btn-open-url" data-url="${p.url}" title="Abrir link no navegador">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+                </button>
+                <span style="color:var(--primary); font-weight:500; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.url}">${displayUrl}</span>
+                <button class="btn btn-ghost btn-icon btn-sm btn-copy-url" data-url="${p.url}" title="Copiar Link">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+                </button>
+              ` : '<span style="color:var(--text-tertiary);">—</span>'}
+            </div>
+          </td>
+
+          <!-- Categoria -->
           <td>${categoryTag}</td>
+
+          <!-- Data de Última Alteração -->
           <td style="color:var(--text-secondary); font-size:var(--text-xs);">${dateStr}</td>
+
+          <!-- Ações -->
           <td style="text-align:right;">
             <button class="btn-fav-star ${p.isFavorite ? 'active' : ''}" data-id="${p.id}" title="Favoritar">
               ${p.isFavorite ? '★' : '☆'}
@@ -505,6 +670,44 @@ window.PasswordsView = {
           const isMasked = passTextEl.textContent === '••••••••••••';
           passTextEl.textContent = isMasked ? p.password : '••••••••••••';
           passTextEl.style.fontFamily = isMasked ? 'var(--font)' : 'monospace';
+        }
+      });
+    });
+
+    // Copiar usuário/e-mail
+    wrapper.querySelectorAll('.btn-copy-user').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const user = btn.dataset.user;
+        if (user) {
+          if (window.api && window.api.clipboard) window.api.clipboard.writeText(user);
+          else await navigator.clipboard.writeText(user);
+          if (window.Toast) window.Toast.success('Usuário/E-mail copiado!');
+        }
+      });
+    });
+
+    // Abrir link no navegador
+    wrapper.querySelectorAll('.btn-open-url').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const url = btn.dataset.url;
+        if (url) {
+          const formatted = url.startsWith('http') ? url : `https://${url}`;
+          window.open(formatted, '_blank');
+        }
+      });
+    });
+
+    // Copiar link/URL
+    wrapper.querySelectorAll('.btn-copy-url').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const url = btn.dataset.url;
+        if (url) {
+          if (window.api && window.api.clipboard) window.api.clipboard.writeText(url);
+          else await navigator.clipboard.writeText(url);
+          if (window.Toast) window.Toast.success('Link copiado!');
         }
       });
     });
@@ -578,7 +781,7 @@ window.PasswordsView = {
       }
     }
 
-    // Preenche os campos se for edição
+    // Preenche os campos principais se for edição ou limpa se for novo
     document.getElementById('pwNameInput').value = passwordObj ? passwordObj.name : '';
     document.getElementById('pwUserInput').value = passwordObj ? passwordObj.username : '';
     document.getElementById('pwPassInput').value = passwordObj ? passwordObj.password : '';
@@ -586,6 +789,36 @@ window.PasswordsView = {
     document.getElementById('pwUrlInput').value = passwordObj ? (passwordObj.url || '') : '';
     document.getElementById('pwNotesInput').value = passwordObj ? (passwordObj.notes || '') : '';
     document.getElementById('pwFavInput').checked = passwordObj ? !!passwordObj.isFavorite : false;
+
+    // Preenche os campos da seção de Informações Adicionais
+    const input2FA = document.getElementById('pw2faInput');
+    const inputRecovery = document.getElementById('pwRecoveryInput');
+    const inputPhone = document.getElementById('pwPhoneInput');
+    const inputCreatedAt = document.getElementById('pwCreatedAtInput');
+    const inputUpdatedAt = document.getElementById('pwUpdatedAtInput');
+
+    if (input2FA) input2FA.value = passwordObj ? (passwordObj.twoFactor || '') : '';
+    if (inputRecovery) inputRecovery.value = passwordObj ? (passwordObj.recovery || '') : '';
+    if (inputPhone) inputPhone.value = passwordObj ? (passwordObj.phone || '') : '';
+
+    // Formatação de data e hora de criação e última alteração (Somente leitura para o usuário)
+    const nowStr = new Date().toLocaleString('pt-BR');
+    if (inputCreatedAt) {
+      inputCreatedAt.value = passwordObj && passwordObj.createdAt 
+        ? new Date(passwordObj.createdAt * 1000).toLocaleString('pt-BR') 
+        : `${nowStr} (Automático)`;
+    }
+    if (inputUpdatedAt) {
+      inputUpdatedAt.value = passwordObj && passwordObj.updatedAt 
+        ? new Date(passwordObj.updatedAt * 1000).toLocaleString('pt-BR') 
+        : `${nowStr} (Automático)`;
+    }
+
+    // Esconde a seção de informações adicionais por padrão ao abrir o drawer
+    const secAdd = document.getElementById('sectionAdditionalInfo');
+    const arrowAdd = document.getElementById('iconAdditionalInfoArrow');
+    if (secAdd) secAdd.style.display = 'none';
+    if (arrowAdd) arrowAdd.style.transform = 'rotate(0deg)';
 
     this.updateStrengthMeter(passwordObj ? passwordObj.password : '');
 
@@ -603,7 +836,7 @@ window.PasswordsView = {
   },
 
   /**
-   * Salva a senha (criar ou atualizar).
+   * Salva a senha (criar ou atualizar) incluindo as informações adicionais.
    */
   async savePassword() {
     const name = document.getElementById('pwNameInput').value.trim();
@@ -614,6 +847,11 @@ window.PasswordsView = {
     const url = document.getElementById('pwUrlInput').value.trim();
     const notes = document.getElementById('pwNotesInput').value.trim();
     const isFavorite = document.getElementById('pwFavInput').checked;
+
+    // Obtém os dados da seção de Informações Adicionais
+    const twoFactor = document.getElementById('pw2faInput')?.value.trim() || '';
+    const recovery  = document.getElementById('pwRecoveryInput')?.value.trim() || '';
+    const phone     = document.getElementById('pwPhoneInput')?.value.trim() || '';
 
     if (!name || !password) {
       if (window.Toast) window.Toast.warning('Preencha o nome do serviço e a senha.');
@@ -628,7 +866,10 @@ window.PasswordsView = {
       category,
       url,
       notes,
-      isFavorite
+      isFavorite,
+      twoFactor,
+      recovery,
+      phone
     };
 
     if (this.editingPassword) {

@@ -118,9 +118,11 @@ contextBridge.exposeInMainWorld('api', {
   files: {
     getByGroup:   (groupId)             => ipcRenderer.invoke('files:getByGroup', groupId),
     add:          (groupId, fp, n, d)   => ipcRenderer.invoke('files:add', { groupId, filePath: fp, name: n, description: d }),
+    selectAndAdd: (groupId)             => ipcRenderer.invoke('files:selectAndAdd', groupId),
     getContent:   (fileId)              => ipcRenderer.invoke('files:getContent', fileId),
     update:       (id, data)            => ipcRenderer.invoke('files:update', { id, data }),
     delete:       (id, mp, code)        => ipcRenderer.invoke('files:delete', { id, masterPassword: mp, uniqueCode: code }),
+    toggleFavorite:(id)                 => ipcRenderer.invoke('files:toggleFavorite', id),
     download:     (fileId)              => ipcRenderer.invoke('files:download', fileId),
     openExternal: (fileId)              => ipcRenderer.invoke('files:openExternal', fileId)
   },
@@ -135,8 +137,13 @@ contextBridge.exposeInMainWorld('api', {
 
   // ─── Backup ───────────────────────────────────────────────────────────────
   backup: {
-    export: (masterPassword, uniqueCode)              => ipcRenderer.invoke('backup:export', { masterPassword, uniqueCode }),
-    import: (masterPassword, uniqueCode, mode)        => ipcRenderer.invoke('backup:import', { masterPassword, uniqueCode, mode })
+    export:       (masterPassword)           => ipcRenderer.invoke('backup:export', { masterPassword }),
+    selectFile:   ()                         => ipcRenderer.invoke('backup:selectFile'),
+    verify:       (filePath, masterPassword) => ipcRenderer.invoke('backup:verify', { filePath, masterPassword }),
+    import:       (filePath, masterPassword, mode) => ipcRenderer.invoke('backup:import', { filePath, masterPassword, mode }),
+    getHistory:   ()                         => ipcRenderer.invoke('backup:getHistory'),
+    openFolder:   (filePath)                 => ipcRenderer.invoke('backup:openFolder', filePath),
+    deleteRecord: (backupId)                 => ipcRenderer.invoke('backup:deleteRecord', backupId)
   },
 
   // ─── Diálogos do sistema ──────────────────────────────────────────────────

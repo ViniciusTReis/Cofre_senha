@@ -1,20 +1,38 @@
-/* notes.css — Estilos para a View de Anotações (Screenshot 2) */
+/* notes.css — Estilos para a View de Anotações (Fiel ao Protótipo) */
 
 .notes-layout {
   display: flex;
   height: 100%;
   overflow: hidden;
   background: var(--bg);
+  position: relative;
 }
 
 /* Painel Esquerdo: Lista de Notas */
 .notes-sidebar {
   width: 340px;
+  min-width: 240px;
+  max-width: 600px;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+}
+
+/* Barra de Divisão Redimensionável (Resizer Bar) */
+.notes-resizer {
+  width: 5px;
+  background: var(--border);
+  cursor: col-resize;
+  transition: background 0.15s ease;
+  user-select: none;
+  z-index: 10;
+}
+
+.notes-resizer:hover,
+.notes-resizer.dragging {
+  background: var(--primary);
 }
 
 .notes-header {
@@ -28,7 +46,7 @@
 .notes-header__top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .notes-header__title {
@@ -155,7 +173,7 @@
   gap: var(--space-2);
 }
 
-/* Barra de Formatação Rica (B, I, U, Listas, Link, Code) */
+/* Barra de Formatação Rica (B, I, U, Listas, Link, Code, Undo, Redo) */
 .notes-formatting-bar {
   padding: var(--space-2) var(--space-6);
   border-bottom: 1px solid var(--border);

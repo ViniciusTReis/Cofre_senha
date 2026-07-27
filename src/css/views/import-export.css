@@ -1,0 +1,230 @@
+/**
+ * import-export.css — Estilos da Tela de Importar / Exportar (Cofre Senha)
+ *
+ * Layout de 3 seções principais:
+ * - Área Principal (Cards de Exportar e Importar)
+ * - Painel Direito Fixo (Sobre a Importação/Exportação, Segurança, Dicas)
+ * - Tabela Inferior (Exportações recentes)
+ */
+
+.impexp-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header"
+    "main side"
+    "history history";
+  gap: var(--space-4);
+  padding: var(--space-4);
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* ─── Header ───────────────────────────────────────────────────────────── */
+.impexp-header-bar {
+  grid-area: header;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-6);
+  box-shadow: var(--shadow-xs);
+}
+
+.impexp-header-bar__title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.impexp-header-bar__subtitle {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* ─── Main Content Area (Cards) ───────────────────────────────────────── */
+.impexp-main-area {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.impexp-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.impexp-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.impexp-card__title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.impexp-card__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--primary-dim);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.impexp-card__title {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.impexp-card__desc {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.impexp-items-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.impexp-item-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+}
+
+/* Área de Arraste e Solte para Importação */
+.impexp-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--bg-surface-2);
+  cursor: pointer;
+  transition: var(--transition-base);
+}
+
+.impexp-dropzone:hover, .impexp-dropzone.dragover {
+  border-color: var(--primary);
+  background: var(--primary-dim);
+}
+
+/* ─── Painel Direito Fixo (Side Panel) ─────────────────────────────────── */
+.impexp-side-panel {
+  grid-area: side;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.impexp-side-card {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.impexp-side-card__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary-dim);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+}
+
+.impexp-side-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.impexp-side-card__title {
+  font-weight: 700;
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+.impexp-side-card__desc {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ─── Tabela de Histórico (Exportações Recentes) ─────────────────────────── */
+.impexp-history-section {
+  grid-area: history;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.impexp-history-title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.impexp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.impexp-table th {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-secondary);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.impexp-table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+
+.impexp-table tr:last-child td {
+  border-bottom: none;
+}

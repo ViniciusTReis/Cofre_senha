@@ -32,19 +32,24 @@ window.GeneratorView = {
         <!-- Caixa do Resultado da Senha -->
         <div class="generator-result-box">
           <div class="generator-display-row">
-            <input type="text" class="generator-input" id="genResultInput" readonly value="">
-            <button class="btn btn-ghost btn-icon" id="btnCopyGenPw" title="Copiar Senha">
+            <div class="generator-input" id="genResultInput" style="word-break: break-all; white-space: pre-wrap; line-height: 1.4; min-height: 28px;"></div>
+            <button class="btn btn-ghost btn-icon" id="btnCopyGenPw" title="Copiar Senha" style="flex-shrink: 0; align-self: flex-start;">
               📋
             </button>
-            <button class="btn btn-primary" id="btnRegenPw" style="background:#10B981; border:none; color:#fff; display:flex; align-items:center; gap:6px;">
+            <button class="btn btn-primary" id="btnRegenPw" style="background:#10B981; border:none; color:#fff; display:flex; align-items:center; gap:6px; flex-shrink: 0; align-self: flex-start;">
               <svg viewBox="0 0 24 24" fill="currentColor" width="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               <span>Gerar nova senha</span>
             </button>
           </div>
 
-          <div class="generator-strength-row">
-            <span>Força:</span>
-            <span id="genStrengthText" style="color:#10B981;">Muito Forte</span>
+          <div class="generator-strength-row" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span>Força:</span>
+              <span id="genStrengthText" style="color:#10B981; font-weight:600;">Muito Forte</span>
+            </div>
+            <div style="font-size:var(--text-xs); color:var(--text-secondary); background:var(--bg-hover); padding:4px 10px; border-radius:12px;">
+              Comprimento: <strong id="genLengthBadge" style="color:var(--primary); font-weight:700;">16 caracteres</strong>
+            </div>
           </div>
 
           <div class="generator-strength-bar">
@@ -59,8 +64,8 @@ window.GeneratorView = {
           <!-- Controle Deslizante de Comprimento -->
           <div class="generator-slider-row">
             <div class="generator-slider-header">
-              <span>Comprimento</span>
-              <span class="generator-slider-value" id="genLengthDisplay">16</span>
+              <span>Comprimento da senha</span>
+              <span class="generator-slider-value" id="genLengthDisplay" style="font-weight:700; color:var(--primary);">16 caracteres</span>
             </div>
             <input type="range" class="generator-slider-input" id="genLengthSlider" min="6" max="64" value="16">
           </div>
@@ -113,10 +118,13 @@ window.GeneratorView = {
   bindEvents() {
     const slider = document.getElementById('genLengthSlider');
     const display = document.getElementById('genLengthDisplay');
+    const badge = document.getElementById('genLengthBadge');
 
-    if (slider && display) {
+    if (slider) {
       slider.addEventListener('input', () => {
-        display.textContent = slider.value;
+        const val = `${slider.value} caracteres`;
+        if (display) display.textContent = val;
+        if (badge) badge.textContent = val;
         this.generate();
       });
     }
@@ -151,13 +159,35 @@ window.GeneratorView = {
     const resultInput = document.getElementById('genResultInput');
     if (btnCopy && resultInput) {
       btnCopy.addEventListener('click', async () => {
-        if (resultInput.value) {
-          if (window.api && window.api.clipboard) window.api.clipboard.writeText(resultInput.value);
-          else await navigator.clipboard.writeText(resultInput.value);
+        const textToCopy = resultInput.textContent || resultInput.value;
+        if (textToCopy) {
+          if (window.api && window.api.clipboard) window.api.clipboard.writeText(textToCopy);
+          else await navigator.clipboard.writeText(textToCopy);
           if (window.Toast) window.Toast.success('Senha gerada copiada!');
         }
       });
     }
+  },
+
+  /**
+   * Colore os caracteres da senha para melhor visualização (como no mockup).
+   * Letras maiúsculas: Vermelho, Números: Azul, Símbolos: Roxo/Violeta, Minúsculas: Padrão.
+   */
+  colorizePassword(pass) {
+    let html = '';
+    for (let i = 0; i < pass.length; i++) {
+      const c = pass[i];
+      if (/[A-Z]/.test(c)) {
+        html += `<span style="color: #EF4444;">${c}</span>`;
+      } else if (/[a-z]/.test(c)) {
+        html += `<span style="color: var(--text-primary);">${c}</span>`;
+      } else if (/[0-9]/.test(c)) {
+        html += `<span style="color: #3B82F6;">${c}</span>`;
+      } else {
+        html += `<span style="color: #8B5CF6;">${c}</span>`;
+      }
+    }
+    return html;
   },
 
   /**
@@ -199,7 +229,13 @@ window.GeneratorView = {
     }
 
     const resultInput = document.getElementById('genResultInput');
-    if (resultInput) resultInput.value = generatedPassword;
+    if (resultInput) {
+      if (resultInput.tagName === 'INPUT' || resultInput.tagName === 'TEXTAREA') {
+        resultInput.value = generatedPassword;
+      } else {
+        resultInput.innerHTML = this.colorizePassword(generatedPassword);
+      }
+    }
 
     this.calculateStrength(generatedPassword);
   },

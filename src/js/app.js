@@ -30,34 +30,25 @@ class App {
       
       // Configura Avatar e Nome na Sidebar
       const userNameDisplay = document.getElementById('userNameDisplay');
-      const userAvatar = document.getElementById('userAvatar');
-      
       if (userNameDisplay) userNameDisplay.textContent = this.currentUser.name;
-      if (userAvatar) userAvatar.textContent = this.currentUser.name.charAt(0).toUpperCase();
 
-    // 2. Carrega configurações do usuário
-    this.settings = await window.api.settings.getAll();
-    
-    // 3. Inicializa i18n e Tema
-    const lang = this.settings.language || localStorage.getItem('cs_lang') || 'pt';
-    await window.i18n.init(lang);
-    
-    const theme = this.settings.theme || localStorage.getItem('cs_theme') || 'light';
-    this.applyTheme(theme);
-    
-    // Aplica cor principal personalizada (se houver)
-    if (this.settings.primary_color) {
-      document.documentElement.style.setProperty('--primary', this.settings.primary_color);
-    }
-    
-    // 4. Configura Event Listeners Globais
-    this.setupEventListeners();
-    
-    // 5. Inicializa as Views
-    this.initViews();
+      // 2. Carrega configurações do usuário
+      this.settings = await window.api.settings.getAll();
+      
+      // 3. Inicializa i18n e Aparência Completa (Tema, Cores, Fontes, Foto de Perfil)
+      const lang = this.settings.language || localStorage.getItem('cs_lang') || 'pt';
+      await window.i18n.init(lang);
+      
+      this.applyAppearance();
+      
+      // 4. Configura Event Listeners Globais
+      this.setupEventListeners();
+      
+      // 5. Inicializa as Views
+      this.initViews();
 
-    // 6. Navega para a view padrão (Grupos)
-    this.switchView('groups');
+      // 6. Navega para a view padrão (Grupos)
+      this.switchView('groups');
     } catch (err) {
       console.error('[App] Erro na inicialização:', err);
       document.getElementById('mainContent').innerHTML = `
@@ -174,6 +165,10 @@ class App {
     }
   }
 
+  /**
+   * Aplica o tema (claro, escuro ou nativo).
+   * @param {string} theme 
+   */
   async applyTheme(theme) {
     let finalTheme = theme;
     if (theme === 'native') {
@@ -182,16 +177,84 @@ class App {
     document.documentElement.setAttribute('data-theme', finalTheme);
   }
 
-  // Método público para outras partes do app recarregarem settings
-  async reloadSettings() {
-    this.settings = await window.api.settings.getAll();
-    this.applyTheme(this.settings.theme || 'light');
-    
+  /**
+   * Aplica todas as preferências de aparência (Tema, Cores, Fontes, Avatar).
+   */
+  applyAppearance() {
+    // 1. Tema
+    const theme = this.settings.theme || localStorage.getItem('cs_theme') || 'light';
+    this.applyTheme(theme);
+
+    // 2. Tamanho da Fonte
+    const fontSize = this.settings.font_size || 'medium';
+    this.applyFontSize(fontSize);
+
+    // 3. Cor de Destaque / Principal
     if (this.settings.primary_color) {
       document.documentElement.style.setProperty('--primary', this.settings.primary_color);
     } else {
       document.documentElement.style.setProperty('--primary', '#6C63FF');
     }
+
+    // 4. Cor de Fundo do Aplicativo
+    if (this.settings.app_bg_color) {
+      document.documentElement.style.setProperty('--bg', this.settings.app_bg_color);
+      document.documentElement.style.setProperty('--bg-surface-2', this.settings.app_bg_color);
+    } else {
+      document.documentElement.style.removeProperty('--bg');
+      document.documentElement.style.removeProperty('--bg-surface-2');
+    }
+
+    // 5. Cor dos Dígitos e Textos
+    if (this.settings.text_digits_color) {
+      document.documentElement.style.setProperty('--text-primary', this.settings.text_digits_color);
+    } else {
+      document.documentElement.style.removeProperty('--text-primary');
+    }
+
+    // 6. Atualiza a foto de perfil do usuário na sidebar
+    this.updateSidebarUserAvatar();
+  }
+
+  /**
+   * Aplica o tamanho de fonte selecionado no documento CSS.
+   * @param {'small'|'medium'|'large'|'xlarge'} size 
+   */
+  applyFontSize(size) {
+    const sizes = {
+      'small': '12px',
+      'medium': '14px',
+      'large': '16px',
+      'xlarge': '18px'
+    };
+    const px = sizes[size] || '14px';
+    document.documentElement.style.setProperty('--text-base', px);
+    document.documentElement.style.fontSize = px;
+  }
+
+  /**
+   * Atualiza a exibição do avatar/foto de perfil na barra lateral.
+   */
+  updateSidebarUserAvatar() {
+    const avatarEl = document.getElementById('userAvatar');
+    if (!avatarEl) return;
+
+    const avatar = this.settings.user_avatar;
+    if (avatar && (avatar.startsWith('data:image/') || avatar.startsWith('http') || avatar.startsWith('file://'))) {
+      avatarEl.style.background = 'transparent';
+      avatarEl.innerHTML = `<img src="${avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" alt="Avatar">`;
+    } else if (this.currentUser && this.currentUser.name) {
+      avatarEl.style.background = 'var(--primary)';
+      avatarEl.textContent = this.currentUser.name.charAt(0).toUpperCase();
+    }
+  }
+
+  /**
+   * Recarrega as configurações públicas do app.
+   */
+  async reloadSettings() {
+    this.settings = await window.api.settings.getAll();
+    this.applyAppearance();
   }
 }
 

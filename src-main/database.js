@@ -132,7 +132,8 @@ function initDatabase() {
       mime_type      TEXT NOT NULL,
       size           INTEGER NOT NULL DEFAULT 0,
       file_path      TEXT NOT NULL,          -- caminho do arquivo .enc no disco
-      thumbnail_enc  TEXT,                   -- thumbnail base64 (criptografado, apenas imagens)
+      thumbnail_enc  TEXT,                   -- thumbnail base64 (criptografado)
+      is_favorite    INTEGER NOT NULL DEFAULT 0,
       created_at     INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
       updated_at     INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
     );
@@ -151,6 +152,8 @@ function initDatabase() {
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       filename    TEXT NOT NULL,
+      file_path   TEXT,
+      size        INTEGER NOT NULL DEFAULT 0,
       created_at  INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
     );
 
@@ -164,6 +167,19 @@ function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_settings_user   ON settings(user_id);
     CREATE INDEX IF NOT EXISTS idx_login_attempts  ON login_attempts(identifier, attempted_at);
   `);
+
+  // Migrations seguras para alterar tabelas existentes
+  try {
+    db.prepare('ALTER TABLE files ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0').run();
+  } catch (e) {}
+
+  try {
+    db.prepare('ALTER TABLE backups ADD COLUMN file_path TEXT').run();
+  } catch (e) {}
+
+  try {
+    db.prepare('ALTER TABLE backups ADD COLUMN size INTEGER NOT NULL DEFAULT 0').run();
+  } catch (e) {}
 
   console.log('[DB] Banco de dados inicializado em:', dbPath);
   return db;
